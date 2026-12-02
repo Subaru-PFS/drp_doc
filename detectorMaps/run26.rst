@@ -1,0 +1,484 @@
+Demonstration: Run 26
+=====================
+
+We propagated the Run 30 detectorMaps and fiberProfiles
+to the whole of Run 26 (January 2026)
+with ``psfMatchCalibs``, for all 16 cameras,
+and used them to reduce
+582 sky exposures (6928 camera-visits),
+88 quartz exposures (800 camera-visits)
+and 3 twilight exposures.
+This page summarizes the validation;
+the full report is attached to `PIPE2D-1823`_.
+
+.. _PIPE2D-1823: https://pfs-jira.naoj.org/jira/browse/PIPE2D-1823
+
+In summary,
+the propagated calibrations give positions good to a few hundredths of a pixel:
+
+* **Sky lines:** median soften of at most 0.032 pix in x,
+  and 0--0.074 pix in y
+  (0--0.7 km/s in r, 0.6--0.8 km/s in m, 0.8--1.6 km/s in n, 1.4--2.8 km/s in b).
+* **Quartz traces:** median soften of 0--0.04 pix in x;
+  extracted quartz flux stable to 0.16--0.8%.
+* **Twilight** solar features (b, r): medians of -2.1 to +0.9 km/s
+  relative to the certified maps, with soften of 1.6--4.3 km/s.
+
+Nearly all of the remaining residual is static,
+and most of it does not come from the propagation:
+it comes from the sky-line reference wavelengths
+and from per-fiber slit offsets that differ between Run 30 and Run 26.
+
+
+Setup
+-----
+
+**Epochs.**
+Run 26 was split into 24 epochs at hexapod moves (from ``W_SHEXDT``) and at local noon.
+16 epochs had a suitable sky target;
+the others borrow the calibrations of the nearest epoch.
+The engineering night of 2026-01-08 (visits 136366..136727,
+including raster scans and focus sweeps) was excluded.
+
+**Calibrations.**
+The Run 30 detectorMaps (:doc:`quality`) and imagePsfs (:doc:`fitImagePsf`)
+were propagated to each epoch with ``psfMatchCalibs``,
+using reference visits 148258 (r, b and n) and 150780 (m),
+and certified for each epoch's validity range.
+
+**Reductions.**
+All exposures were reduced with ``reduceExposure``,
+without fiberNorms or skyNorms (see :doc:`running`),
+which adjusts the certified detectorMap for each exposure
+with a constant (order 0) offset, fit to the sky lines and traces.
+Unless stated otherwise,
+the residuals below are relative to these *adjusted* per-exposure detectorMaps,
+so a constant offset for an exposure doesn't appear.
+
+**Line selection.**
+Sky lines are selected as in the adjustment:
+unflagged, status not ``BAD``, centroid errors below 0.15 pix
+(equivalent to a signal-to-noise ratio of about 13),
+and excluding lines near flagged lines.
+Quartz traces use the same selection.
+
+**Statistics.**
+For each camera-visit we compute the median residual,
+the robust rms (from the interquartile range),
+and the soften about the median after iterative 4-sigma rejection
+(the same calculation as the psfMatch target check).
+
+
+psfMatch
+--------
+
+:numref:`figPsfMatchShifts` (in :doc:`focus`) shows the shifts measured by the kernels.
+The kernel sums are 0.75 (m), 0.83 (r) and 0.96 (n) (medians).
+The new detectorMaps reproduce the predicted peak shifts to within the floor set
+by the difference between the target and reference calib detectorMaps
+(about 0.01--0.05 pix rms),
+except for n3, which exceeds its floor by more than 0.02 pix in 15 of its 16 epochs.
+:numref:`figPsfMatchTarget` shows the residuals of the lines and traces
+measured on each target exposure about its new detectorMap.
+
+Not yet investigated:
+the reproduction rms for n3, which exceeds its floor by more than 0.02 pix in 15 of 16 epochs;
+the median offset of the target lines beyond 0.1 pix for b1--b4 in e09;
+and the target trace soften, which is zero for b, r and m but 0.04--0.06 pix for n.
+The n arm has not yet been characterized as thoroughly as the others.
+
+.. _figPsfMatchTarget:
+
+.. figure:: figures/psfMatchTarget.png
+   :width: 100%
+
+   Soften of the lines (x and y) and traces (x) measured on each psfMatch target exposure
+   about its new detectorMap, for each camera and epoch
+   (points; color is the spectrograph), with the median (bar).
+   Lines require a signal-to-noise ratio above 20.
+
+
+Sky lines
+---------
+
+.. list-table:: Sky lines about the adjusted per-exposure detectorMaps:
+   soften (median and 90th percentile over visits),
+   and the median robust rms (which includes the measurement noise).
+   :header-rows: 1
+   :widths: 10 10 12 12 12 12 12 10 10
+
+   * - Camera
+     - Visits
+     - x soften (pix)
+     - x soften 90% (pix)
+     - y soften (pix)
+     - y soften 90% (pix)
+     - y soften (km/s)
+     - x rms (pix)
+     - y rms (pix)
+   * - b1
+     - 575
+     - 0.000
+     - 0.013
+     - 0.034
+     - 0.080
+     - 1.4
+     - 0.041
+     - 0.064
+   * - b2
+     - 575
+     - 0.021
+     - 0.028
+     - 0.046
+     - 0.083
+     - 2.0
+     - 0.051
+     - 0.075
+   * - b3
+     - 575
+     - 0.000
+     - 0.008
+     - 0.066
+     - 0.110
+     - 2.8
+     - 0.041
+     - 0.092
+   * - b4
+     - 575
+     - 0.000
+     - 0.012
+     - 0.040
+     - 0.087
+     - 1.7
+     - 0.041
+     - 0.067
+   * - r1
+     - 509
+     - 0.000
+     - 0.004
+     - 0.000
+     - 0.019
+     - 0.0
+     - 0.043
+     - 0.046
+   * - r2
+     - 509
+     - 0.016
+     - 0.023
+     - 0.022
+     - 0.033
+     - 0.7
+     - 0.052
+     - 0.052
+   * - r3
+     - 509
+     - 0.000
+     - 0.012
+     - 0.018
+     - 0.029
+     - 0.6
+     - 0.046
+     - 0.052
+   * - r4
+     - 509
+     - 0.002
+     - 0.016
+     - 0.012
+     - 0.026
+     - 0.4
+     - 0.046
+     - 0.048
+   * - m1
+     - 66
+     - 0.000
+     - 0.000
+     - 0.037
+     - 0.051
+     - 0.6
+     - 0.043
+     - 0.063
+   * - m2
+     - 66
+     - 0.018
+     - 0.023
+     - 0.043
+     - 0.056
+     - 0.7
+     - 0.052
+     - 0.067
+   * - m3
+     - 66
+     - 0.000
+     - 0.012
+     - 0.047
+     - 0.060
+     - 0.7
+     - 0.047
+     - 0.068
+   * - m4
+     - 66
+     - 0.001
+     - 0.014
+     - 0.038
+     - 0.052
+     - 0.6
+     - 0.045
+     - 0.061
+   * - n1
+     - 582
+     - 0.016
+     - 0.019
+     - 0.040
+     - 0.046
+     - 0.8
+     - 0.026
+     - 0.046
+   * - n2
+     - 582
+     - 0.032
+     - 0.033
+     - 0.049
+     - 0.055
+     - 1.0
+     - 0.040
+     - 0.057
+   * - n3
+     - 582
+     - 0.017
+     - 0.019
+     - 0.074
+     - 0.080
+     - 1.6
+     - 0.030
+     - 0.079
+   * - n4
+     - 582
+     - 0.024
+     - 0.030
+     - 0.045
+     - 0.051
+     - 1.0
+     - 0.032
+     - 0.052
+
+The x soften is small everywhere (medians of at most 0.032 pix).
+In y, r is best (medians 0--0.022 pix, at most 0.7 km/s),
+m and n have 0.037--0.074 pix (0.6--1.6 km/s),
+and b has 0.034--0.066 pix (1.4--2.8 km/s) with the largest spread between visits
+(:numref:`figRun26SkySoften`).
+The b spread is shared by all four spectrographs from night to night
+(:numref:`figRun26SkySoftenTime`),
+and b has only about 2300 usable line measurements per visit
+(from a handful of sky lines),
+so it reflects the sky rather than the calibrations.
+Normalized by the measurement error combined with the soften,
+the residuals are close to a unit Gaussian in the core
+(robust rms 0.90--0.96), with modest tails (:numref:`figRun26SkyHist`).
+
+.. _figRun26SkySoften:
+
+.. figure:: figures/run26_sky_soften.png
+   :width: 100%
+
+   Soften of the sky lines for each camera-visit
+   (points; color is the spectrograph),
+   with the median (bar) and interquartile range.
+
+.. _figRun26SkySoftenTime:
+
+.. figure:: figures/run26_sky_soften_time.png
+   :width: 100%
+
+   Soften of the sky lines against visit, for each arm (rows), in x (left) and y (right).
+
+.. _figRun26SkyHist:
+
+.. figure:: figures/run26_sky_histograms.png
+   :width: 100%
+
+   Sky-line residuals for each arm, pooled over visits,
+   in pix and normalized by the measurement error combined with the visit's soften.
+   The dashed curve is a unit Gaussian.
+
+
+Static structure
+----------------
+
+For each camera, we average the residual of each (fiber, line) over visits
+(after removing each visit's median), requiring at least 10 visits
+(:numref:`figRun26StaticDy`).
+This structure is static:
+the means from the early (before e11) and late epochs correlate at 0.54--0.97,
+and their rms (0.025--0.085 pix in y; 0.018--0.036 pix in x)
+is 3--60 times the noise of the means.
+We decompose it into a per-line part (median over fibers),
+a per-fiber part (median over lines, after removing the per-line part),
+and a remainder (:numref:`figRun26Components`).
+
+**Per-line: the sky-line wavelengths.**
+The per-line offsets are the same in all four spectrographs
+(correlations of 0.73--1.00 between spectrographs),
+with rms of 0.017 pix (0.5 km/s) in r, 0.034 pix (0.5 km/s) in m,
+0.049 pix (1.0 km/s) in n and 0.045 pix (1.9 km/s, from only 8 lines) in b,
+and per-spectrograph deviations of only 0.003--0.025 pix.
+An error in the propagated calibrations would differ between spectrographs,
+so these offsets come from the sky-line reference wavelengths
+(relative to the arc-based wavelength scale).
+This is the largest part of the y structure in m and n,
+and could be removed by correcting the line list.
+
+**Per-fiber: slit offsets.**
+After removing the per-line part,
+the per-fiber y offsets have rms of 0.008--0.034 pix
+(up to about 0.08 pix near the ends of slit blocks),
+largest in SM2 (0.019--0.029 pix in b2, r2, m2) and n3 (0.034 pix).
+In SM2 and SM3 they are common to the b, r and m arms,
+and of opposite sign in n (whose dispersion runs the opposite way in y;
+:numref:`figRun26FiberArms`):
+this is what a fiber displaced along the dispersion direction in the slit produces.
+The twilights show the same pattern independently (:numref:`figRun26Twilight`).
+These are therefore real per-fiber slit offsets that differ between Run 30 and Run 26,
+by 0.3--1 km/s rms;
+the smooth PSF-matching kernel can't represent them.
+Fitting per-fiber slit offsets to the Run 26 sky data would remove them.
+
+**Remainder:** 0.010--0.025 pix rms.
+
+.. _figRun26StaticDy:
+
+.. figure:: figures/run26_sky_static_dy.png
+   :width: 100%
+
+   Static y structure: the mean sky-line y residual over visits for each (fiber, line),
+   at its position on the detector.
+
+.. _figRun26Components:
+
+.. figure:: figures/run26_sky_static_components_dy.png
+   :width: 100%
+
+   Per-line (left) and per-fiber (right) parts of the static y structure.
+
+.. _figRun26FiberArms:
+
+.. figure:: figures/run26_sky_static_fiber_arms.png
+   :width: 100%
+
+   Per-fiber y offsets for each arm of each spectrograph, with the sign of n flipped.
+   The common pattern in SM2 and SM3 is a per-fiber slit offset
+   along the dispersion direction.
+
+
+Quartz exposures
+----------------
+
+**Trace positions.**
+The quartz traces have a median x soften of 0--0.039 pix
+about the adjusted detectorMaps (:numref:`figRun26QuartzSoften`).
+The static structure (mean residual over visits per fiber and 1/32 of the detector height;
+:numref:`figRun26QuartzStatic`) has an rms of 0.008--0.030 pix.
+Most cameras show smooth, large-scale patterns of ±0.02--0.04 pix,
+which are low-order differences that an order-0 adjustment doesn't remove,
+and larger residuals in the top and bottom rows.
+b2 shows a grid of blocks in both fiber and row of ±0.03--0.04 pix,
+which looks like a detector feature.
+
+**Flux stability.**
+Each quartz spectrum is normalized by the median over fibers in each of 32 wavelength bins,
+and then divided by the fiber's median over all quartzes.
+The robust rms over visits of this ratio is 0.16--0.8%
+(median over fibers and wavelength bins; :numref:`figRun26QuartzFlux`).
+These variations don't come from the traces:
+they rise steeply at the ends of the wavelength range,
+where the quartz flux is low,
+and have smooth patterns in fiber and wavelength that are the same in the b, r and m arms
+of SM1 and SM4, rising towards the ends of the slit,
+as expected from changes in the illumination of the fibers.
+
+.. _figRun26QuartzSoften:
+
+.. figure:: figures/run26_quartz_trace_soften.png
+   :width: 100%
+
+   Soften (top) and robust rms (bottom) of the quartz traces
+   about the adjusted detectorMaps, for each camera-visit.
+
+.. _figRun26QuartzStatic:
+
+.. figure:: figures/run26_quartz_trace_static.png
+   :width: 100%
+
+   Static structure of the quartz traces:
+   mean x residual over visits, per fiber and row bin.
+
+.. _figRun26QuartzFlux:
+
+.. figure:: figures/run26_quartz_flux_rms_map.png
+   :width: 100%
+
+   Quartz flux stability:
+   robust rms over visits of the normalized flux, per fiber and wavelength bin.
+
+
+Twilight exposures
+------------------
+
+The three twilight exposures (137356..137358)
+were measured by centroiding solar absorption features against a solar template
+(``detectorMapCombined.yaml#measureCentroids``), in b and r
+(the template ends at about 930 nm, so n isn't measured).
+
+**About the certified maps** (without the per-exposure adjustment),
+the median offsets are -2.1 to +0.9 km/s,
+with soften of 1.6--4.3 km/s (median measurement errors of 0.5--1.7 km/s).
+The structure with wavelength (:numref:`figRun26TwilightWavelength`)
+is the same in all four spectrographs
+and comes from telluric absorption (e.g., -20 km/s near 795 nm in r)
+and the template, not from the detectorMaps.
+The structure with fiber (±2--4 km/s; :numref:`figRun26Twilight`)
+reproduces the per-fiber slit offsets found in the sky lines.
+
+**About the adjusted maps,**
+b agrees to within ±2.3 km/s,
+but r is offset by +11 to +15 km/s (about 0.4 pix) in all four spectrographs.
+This is a failure of the per-exposure adjustment, not of the calibrations:
+twilight spectra have few usable emission lines against the solar continuum.
+Twilight velocities should be measured about the certified maps,
+or with an adjustment based on the solar features.
+
+.. _figRun26TwilightWavelength:
+
+.. figure:: figures/run26_twilight_wavelength_Cal.png
+   :width: 100%
+
+   Twilight velocity offsets about the certified detectorMaps, against wavelength.
+
+.. _figRun26Twilight:
+
+.. figure:: figures/run26_twilight_fiber_Cal.png
+   :width: 100%
+
+   Twilight velocity offsets about the certified detectorMaps, median per fiber.
+   Compare the per-fiber sky-line offsets in :numref:`figRun26FiberArms`.
+
+
+Conclusions
+-----------
+
+1. The propagated calibrations are good:
+   about the adjusted per-exposure maps,
+   the sky lines have soften of at most 0.032 pix in x and 0--0.074 pix in y
+   (median per camera; 0--2.8 km/s),
+   the quartz traces 0--0.04 pix,
+   and the twilights agree with the certified maps to within ±2 km/s.
+2. The residual is static, and mostly doesn't come from the propagation.
+   The largest part in m and n comes from the sky-line reference wavelengths
+   (common to all spectrographs; 0.5--1.9 km/s rms).
+3. Per-fiber slit offsets along the dispersion direction
+   differ between Run 30 and Run 26 by 0.008--0.034 pix rms,
+   mostly in SM2 and SM3.
+   Fitting per-fiber slit offsets to the Run 26 sky data would remove them.
+4. The per-exposure adjustment of twilight exposures is unreliable in r.
+5. The grid pattern in the b2 quartz traces,
+   and the elevated, nightly varying b soften (few sky lines),
+   are worth a closer look.
