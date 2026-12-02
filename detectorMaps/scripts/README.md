@@ -11,6 +11,8 @@ Each script's docstring has an example command.
   spectrograph (r and m share detectors; b is a control).
 - `plotDetectorMapResiduals.py`: arc-line residual maps about the fitted detectorMaps,
   from `detectorMapLines` and `detectorMap_candidate` in the butler.
+- `compareTraceResiduals.py`: x residuals of the arc lines and of the traces about the fitted detectorMap,
+  and their difference, for a single camera.
 - `plotBiasChange.py`: centroid shift, change in peak-to-centroid bias, and peak shift over the detector
   for a `psfMatchKernel` and the reference `imagePsf_forVisit` (needs `setup cp_pipe`).
 - `plotPsfMatchQa.py`: psfMatch shifts and target-check soften values,

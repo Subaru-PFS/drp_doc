@@ -165,28 +165,47 @@ that are largely common to all four spectrographs
 so they come from the reference wavelengths of the lines rather than the model.
 These appear as horizontal bands in :numref:`figResidualsDy`.
 
+:numref:`figResidualsDx` and :numref:`figResidualsDy` map the residuals of the arc lines
+over the detector.
+The robust rms of the residuals is
+0.021--0.027 pix in x for b, r and m, and 0.036--0.040 pix for n;
+and in y, 0.026--0.031 pix for r and m, 0.040--0.044 pix for b, and 0.049--0.054 pix for n.
+The lines reserved from the fit have the same rms (to within 0.002 pix),
+so the fit is not overfitting.
+
+* **x:** the b and n maps are mostly noise and row-to-row bands,
+  except that n4 is offset by about -0.01 to -0.02 pix over most of the detector.
+  r has a pattern of up to about ±0.03 pix from left to right, strongest in the corners,
+  and m is offset by about +0.02 pix over most of the detector (less at the bottom left).
+* **y:** b has strong per-line bands (up to about +0.03 pix) at the same rows in all four spectrographs,
+  like those in n, which likely account for the larger y rms in b.
+  r and m have row bands and some patches,
+  e.g., about +0.03 pix near the top (y around 3500) of r1, r2 and r4,
+  and -0.03 pix at the top of m3.
+
 .. todo::
 
-   The residual maps (:numref:`figResidualsDx`, :numref:`figResidualsDy`)
-   currently cover only r1 and n1--n4.
-   Regenerate them for all cameras with ``scripts/plotDetectorMapResiduals.py``.
+   Investigate the large-scale x structure in r, and the overall x offsets in m and n4.
+   One possibility is an offset between the arc lines and the traces,
+   which also constrain x.
 
 .. _figResidualsDx:
 
 .. figure:: figures/detectorMapResiduals_dx.png
    :width: 100%
 
-   Median x residual of the arc lines about the fitted detectorMap,
-   in 128 × 128 pix bins, for each camera.
+   Median x residual of the arc lines (used and reserved) about the fitted detectorMap,
+   in 128 × 128 pix bins with at least 5 lines, for each camera.
+   No overall offset has been removed.
+   Made with ``scripts/plotDetectorMapResiduals.py``.
 
 .. _figResidualsDy:
 
 .. figure:: figures/detectorMapResiduals_dy.png
    :width: 100%
 
-   Median y residual of the arc lines about the fitted detectorMap,
-   in 128 × 128 pix bins, for each camera.
-   The horizontal bands in n are per-line offsets common to all spectrographs:
+   As for :numref:`figResidualsDx`, but for the y residual.
+   The horizontal bands in n (and likely b) are per-line offsets common to all spectrographs:
    errors in the reference wavelengths.
 
 
