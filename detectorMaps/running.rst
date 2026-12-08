@@ -58,9 +58,13 @@ The collections and their roles:
    (from ``PFS/defaults``),
    and ``$CALIBS`` would shadow that with our own outputs.
 
+.. PP: Explain why this is important. By "production detectorMap_calib", we mean a certified detectorMap that is pretty close to the truth, which we use to get the PSF-matching kernel.
+
 Any camera without a calib certified in our collection
 quietly falls back to the production calibs in ``PFS/defaults``,
 so check the calib lookup before reducing.
+
+.. PP: fitImagePsf comes before detectorMap because the detectorMap fit uses the PSF to correct the trace centroids. But fitImagePsf needs a detectorMap, so how do we get the first detectorMap? Presumably we run the detectorMap fit with the trace correction disabled (what's the config setting to change?)? This needs to be explained in the text.
 
 
 1. Fit the imagePsf
@@ -82,6 +86,9 @@ Fit the imagePsf (est. 15--30 minutes; see :doc:`fitImagePsf` for the choice of 
         -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313) AND arm = 'n')" \
         -j 50 --skip-existing-in drpActor/reductions
 
+.. PP: Remove --register-dataset-types from all the pipetask commands.
+.. PP: I think that the detectorMap we use at this stage doesn't need to be super-accurate, since Piff does its own centroiding. If that's right, it's worth stating.
+.. PP: Need to include Xe arcs for n, to get lines at the blue end.
 
 Check the PSF sizes (about 1.2--1.26 pix) and the numbers of candidates,
 then certify the ``imagePsf_candidate`` from each RUN::
@@ -103,6 +110,8 @@ The m arm uses its own visits, which keeps the b exposures of the m sequence out
         -d "(visit IN (148302..148332) AND arm IN ('b', 'r', 'n')) OR (visit IN (148334..148348) AND arm = 'm')" \
         -j 50 --skip-existing-in drpActor/reductions
 
+.. PP: Note that the b exposures of the m sequence have a small shift relative to the b exposures of the r sequence, and so the two sets of b exposures are not consistent with each other and should not be used together to fit a single detectorMap.
+
 (For Run 26, the n arm was run separately, from a fresh ISR collection,
 to get cosmic-ray masking for n.)
 Slit offsets and the detector correction are on by default in ``detectorMap.yaml``.
@@ -114,6 +123,8 @@ Check the fit statistics in the log
 then certify the ``detectorMap_candidate`` from each RUN::
 
     certifyDetectorMaps.py $REPO <RUN> $CALIBS30 --instrument PFS --begin-date 2026-08-24T00:00:00
+
+.. PP: Running n separately is a detail that shouldn't be mentioned here.
 
 The certify scripts take everything in a RUN,
 so a RUN must not contain superseded datasets (e.g., from a camera that was re-run);
@@ -173,6 +184,8 @@ so certifying from the chain would certify r twice)::
         --datasetType fiberProfiles_candidate --begin-date <BEGIN> --end-date <END>
     certifyImagePsfs.py $REPO <RUN> $CALIBS --instrument PFS \
         --datasetType imagePsf_candidate --begin-date <BEGIN> --end-date <END>
+
+.. PP: Are you sure about certifying from the chain would certify r twice? The r results are in the chain only once, right? Please double check this. If it's true, explain in some more detail.
 
 All three must be certified:
 the per-exposure adjustment in the reductions corrects the traces

@@ -14,6 +14,7 @@ These fits were made before the trace centroids were corrected to the frame of t
 the correction reduces the small (up to about 0.03 pix) large-scale x residuals
 of the arc lines described below (:ref:`the offset between lines and traces <lineTraceOffset>`).
 
+.. PP: And the optical cameras were reused from collection=drpActor/reductions, since not much has changed on the optical ISR.
 
 
 Fit statistics
@@ -154,6 +155,9 @@ y includes only the arc lines.
      - 0.85
      - 21.9
 
+.. PP: In the PDF, the table headings are justified, and the first two words fill the width, but that makes it appear to blend across the columns. Can you fix this, or is this just how RST->latex works?
+.. PP: "Points": can you distinguish between lines and traces?
+
 The main points are:
 
 * **x:** the soften is zero for all b and r cameras, and for m2 and m3;
@@ -219,6 +223,8 @@ The fits, figures and tables in this document were made before this correction.
    No overall offset has been removed.
    Made with ``scripts/plotDetectorMapResiduals.py``.
 
+.. PP: Remove all references to scripts that are not in the official repo. What they contain should be described in the section on "validation".
+
 .. _figResidualsDy:
 
 .. figure:: figures/detectorMapResiduals_dy.png
@@ -269,6 +275,8 @@ They do (:numref:`tableCorrectionCorrelation`):
 the r and m corrections of each spectrograph are correlated at 0.57--0.72 over the whole detector,
 and 0.71--0.88 near the edges of the CCDs,
 while the b corrections (from different detectors) are uncorrelated or only weakly correlated with either (at most 0.26).
+
+.. PP: The largest correlation with b appears to be 0.15, not 0.26.
 
 .. _tableCorrectionCorrelation:
 

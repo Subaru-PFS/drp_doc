@@ -37,6 +37,8 @@ Even if the PSF changes only a little,
 the change in its asymmetry shifts the peaks relative to the centroids,
 and this shift varies over the detector with the PSF.
 
+.. PP: Point out that b is a function of the PSF.
+
 :numref:`figBiasChange` shows the size of the effect for r1
 (SM1 had the largest changes in Run 26),
 for the last epoch of Run 26 (target 139723) relative to Run 30 (reference 148258).
@@ -71,6 +73,8 @@ and not linearly.
    so these are the changes since the production detectorMap was made.
    Made with ``scripts/plotBiasChange.py``.
 
+.. PP: The problem with this figure is that most of the information is buried in the colorbar scale, which varies from panel to panel: it's not obvious from a quick look at the figure that the left panel is different from the right panel.
+
 .. _figCentroidBiasData:
 
 .. figure:: figures/centroidBiasData_r1.png
@@ -83,6 +87,8 @@ and not linearly.
    The first moment of an individual line is noisy,
    so only the averages are meaningful.
 
+.. PP: Where is this figure referenced in the text?
+.. PP: Point out that this is a "shaka Neon": the unilluminated fibers allow us to measure the first moment without contamination from neighboring fibers (it's not normally possible otherwise).
 
 calculatePeakToCentroidBias
 ---------------------------
@@ -154,3 +160,5 @@ rows beyond those covered by the PSF model's candidates (``psfRestrictRows``),
 and points where the core of the model has pixels more negative than 2% of its peak
 (``psfMaxCoreNegativity``; e.g., at the top of m1,
 where the line-peak estimate would otherwise jump by up to 0.5 pix).
+
+.. PP: What is TracePeakCorrection? This is the first mention. The capitalization makes it look like a class, but it calculates something so it's not?

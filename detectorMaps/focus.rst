@@ -17,6 +17,9 @@ two exposures with the same value were taken without a move in between.
 (Different values don't prove that the focus differs,
 since the hexapod may have been returned to the same position.)
 
+.. PP: Point out that before Run 29, there was a bug in how we were using the hexapod, which resulted in it not returning to (near) its original position after moves were done, resulting in a change in focus position. Following Run 29, this was fixed and the hexapod now returns to its original position after moves, and the focus is stable.
+
+
 A small change in focus has two effects on the data:
 
 1. **The positions change.**
@@ -52,11 +55,16 @@ which can be measured from the data in the red arm (where there are plenty of li
 and applied to the blue arm,
 greatly reducing the number of free parameters needed to describe the changes.
 
+.. PP: The detectorMaps changed stepwise, not continuously, through a run (as fiberProfile sequences were run at the beginning or end of a night). These changes, due to focus moves, are not linear across the detector.
+.. PP: Drop the bit about the blue arm: it's not relevant here.
+
 The detectorMap and fiberProfiles are expensive to measure
 (they need dedicated sequences of arc and quartz exposures,
 and the fiberProfiles sequences themselves move the hexapod),
 so we can't make them for every focus state.
 Instead, we want to measure the change in focus from the data and apply it to existing calibrations.
+
+.. PP: Just state that we don't have detectorMap and fiberProfiles for every focus state (since they changed about once per night), so we need to measure the change in focus from the data and apply it to existing calibrations.
 
 :numref:`figPsfMatchShifts` shows the size of the problem in Run 26.
 The average positions for each epoch of the run
@@ -69,6 +77,8 @@ and it reaches 0.4 pix rms late in the run for SM1, the worst of the modules.
 :numref:`figBiasChange` (in :doc:`centroidBias`) shows this variation for r1 in the last epoch.
 An order-0 adjustment can't remove it,
 and in the blue arm there aren't enough lines to fit it.
+
+.. PP: Why are we citing a figure in a much later section?
 
 
 The solution
@@ -89,6 +99,8 @@ to match the PSF of a *target* exposure:
   that we want to propagate.
 * The **target** exposure has the focus we want to propagate them to:
   an arc, or a sky exposure from the science data itself.
+
+.. PP: Note that both the reference and target exposures must have the same kind of emission lines (same arc lamps, or sky lines) so that the PSF-matching kernel can be measured.
 
 Given the kernel:
 
@@ -112,6 +124,8 @@ This needs four pieces, described in the following pages:
    the PSF-matching kernel between two spectrograph exposures.
 4. :doc:`psfMatchCalibs` (``PsfMatchCalibsTask``):
    combines the above to produce a new detectorMap and fiberProfiles for the target.
+
+.. PP: psfMatchCalibs now also produces a new PSF for the target.
 
 .. _figPsfMatchShifts:
 

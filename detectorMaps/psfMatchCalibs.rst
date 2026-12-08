@@ -179,6 +179,8 @@ so the target should be chosen to represent a period with constant focus (an "ep
   Assigning to the nearest neighbor keeps each set of calibrations' validity contiguous
   and prevents overlapping validity ranges.
 
+.. PP: Arcs with lines covering the whole detector are preferred above all (good S/N, little continuum contamination, low variability), but we weren't taking regular arcs in earlier runs, so we are forced to resort to sky exposures.
+
 **Arms.**
 r and m each measure their own kernel.
 n also measures its own kernel, from the OH lines,

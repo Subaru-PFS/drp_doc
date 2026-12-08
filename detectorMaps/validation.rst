@@ -16,6 +16,8 @@ The checks fall into three kinds:
 * **End-to-end checks:** measurements on the reduced data
   that don't depend on how the calibrations were made.
 
+.. PP: Don't need to mention algorithm tests (here or anywhere below). We only need to mention checks that the user should do when running the pipeline, and checks/measurements that can be incorporated into the QA package.
+
 Inputs
 ------
 
@@ -29,6 +31,8 @@ Before running anything, we checked the selection of exposures:
   and the engineering night (focus sweeps and raster scans) is excluded.
 * **Inputs exist.** Every selected exposure has an ISR product
   (``postISRCCD``) for every camera.
+
+.. PP: Don't need to mention excluding the engineering night, or that the ISR products exist.
 
 detectorMaps
 ------------
@@ -161,6 +165,8 @@ psfMatch
 * the soften of the adjustment of the reference detectorMap
   is similar to that of the detectorMap fit;
 * every job has outputs for all four spectrographs.
+
+.. PP: What part of the code flags kernel sums outside 0.3--3?
 
 We plotted the kernel shifts against epoch for each camera (:numref:`figPsfMatchShifts`),
 looking for jumps that don't correspond to hexapod moves,

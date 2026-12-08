@@ -17,6 +17,8 @@ each of which can carry its own distortions:
    \xrightarrow{\textrm{OpticsModel}} (x, y)
    \xrightarrow{\textrm{DetectorModel}} (p, q)
 
+.. PP: (s,w) is new. I guess OpticalModel.h refers to "(spatial,spectral)", so that's not an unreasonable jump. But (s,w) don't naturally go together. How about "(u,v)"? (I think that is actually used in GridTransform).
+
 1. **Slit model** (``SlitModel``): spectrograph coordinates to slit coordinates.
    The fiberId and wavelength are scaled to pixels
    (with the mean fiber pitch, in pix per fiber, and the mean dispersion, in nm per pix),
@@ -34,6 +36,8 @@ each of which can carry its own distortions:
    The slit distortion is where the per-exposure adjustment goes
    (a low-order distortion, representing, e.g., a movement of the slit head).
 
+.. PP: point out that the JEG optics model is defined for (fiberId,wavelength) --> (x,y), so the slit model needs to produce coordinates in units of fibers and nm, not pixels. However, we want the slit offsets in pixels (because they are measured from the data, and it's a more natural scale), which is the reason for the "preslit" frame (scaling and then unscaling).
+
 2. **Optics model** (``OpticsModel``): slit coordinates to detector coordinates.
    The base is a grid of :math:`(s, w) \rightarrow (x, y)` from JEG's optical model
    (the "bootstrap" detectorMaps in ``drp_pfs_data``).
@@ -42,6 +46,9 @@ each of which can carry its own distortions:
    This is where the main fitted distortion goes
    (a 2D polynomial of order 7, ``PolynomialDistortion``),
    along with the change in focus measured by ``psfMatchCalibs`` (an order-3 polynomial).
+
+.. PP: Remove mention of "bootstrap".
+.. PP: Can you include a bit of math here, for consistency with the other layers?
 
 3. **Detector model** (``DetectorModel``): detector coordinates to pixel coordinates.
    For the optical cameras (b, r, m), the detector consists of two CCDs.
@@ -88,6 +95,8 @@ and the layered structure matters for how the detectorMap is updated:
    * - Detector
      - Distortion (``BSplineDistortion``)
      - ``FitDetectorMapTask`` (``doDetectorCorrection``), from quartz traces
+
+.. PP: Don't mention `GatherSlitOffsetsTask` here: it's an implementation detail to work around `PipelineTask` limitations when we are NOT measuring the slit offsets. The slit offsets are measured from per-fiber residuals after removing the optics distortion fit (see `fitDetectorMap.py`).
 
 Because ``AdjustDetectorMapTask`` replaces only the slit distortion,
 the per-exposure adjustment preserves everything else,
@@ -159,6 +168,8 @@ This is exact, rather than a first-order approximation through the slope.
 For n1, this reduces the pattern in the quartz-trace residuals
 from 0.023 to 0.001 pix rms.
 
+.. PP: Can we quote the improvement for r1, instead of n1?
+
 **Detector correction.**
 Effects fixed to the detector
 (e.g., the epoxy bumps around the edges of the CCDs, tree rings)
@@ -166,6 +177,8 @@ displace the traces by up to about 0.1 pix,
 on scales too small for the polynomial distortion of the optics.
 These are now fit as a ``BSplineDistortion`` in the ``DetectorModel``
 (see :ref:`detectorCorrection`).
+
+.. PP: We haven't found evidence for tree rings.
 
 **Robust rejection of bad reference lines.**
 A misidentified or blended line measured with high signal-to-noise ratio can
@@ -199,6 +212,8 @@ the measured width of the PSF.
 In simulations with a realistic PSF,
 this makes the sub-pixel-phase bias of the two centroiders the same (±0.004 pix),
 and reduces the line-to-trace scatter from 0.0057 to 0.0023 pix.
+
+.. PP: The width is as measured from r1, I believe. Point out that the exact width will vary from camera to camera, but that the exact value doesn't matter much, as long as it's the same for both centroiders.
 
 .. _traceCorrection:
 
@@ -239,6 +254,8 @@ normalize positions differently, and apply the right-CCD affine transform
 at different points (before and after the distortion).
 Both are now accounted for:
 they had caused offsets of about 0.17 and 0.035 pix in y for the right CCD of b1.
+
+.. PP: Can you check that the right-CCD affine transformation is consistent between the r and m arms on the same spectrograph module? They are measured independently, but they should be the same, since they are the same CCDs.
 
 **Per-exposure adjustment.**
 ``AdjustDetectorMapTask`` now fits a constant offset (order 0) by default.
@@ -291,9 +308,13 @@ the y splines are currently empty,
 since only arc lines constrain y.
 ``AdjustDetectorMapTask`` keeps the detector correction of its input detectorMap.
 
+.. PP: And point out that the arc lines are relatively sparse, so the y correction is not well constrained, and would be difficult to separate from linelist problems.
+
 On r1 (two quartzes and the Ar, Kr, Ne and Xe arcs),
 the correction reduces xSoften from 0.0040 pix to zero,
 and the robust rms of reserved quartz traces from 0.0120 to 0.0108 pix in the interior
 and from 0.0374 to 0.0217 pix near the edges.
 The fit takes about three times longer.
 The corrections for all cameras are shown in :numref:`figDetectorCorrections`.
+
+.. PP: The longer fit times are not expected to be a problem, since this fit is done only once per run.

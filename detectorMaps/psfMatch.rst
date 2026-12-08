@@ -46,6 +46,8 @@ Instead, we tile the whole overlap of the two images with stamps:
 * Optionally (``maxStamps``), a random subset of the surviving stamps is used,
   to bound the runtime while preserving the spatial coverage.
 
+.. PP: You say "A stamp is rejected if either image has any bad pixels", but then you say next "Rather than rejecting a whole stamp for a few bad pixels". Which is it? Check that the text is consistent with the code.
+
 Rather than rejecting a whole stamp for a few bad pixels,
 individual pixels are excluded from the fit.
 The kernel solver ignores the mask,

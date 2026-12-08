@@ -81,6 +81,8 @@ Piff requires a WCS, so a dummy WCS (1 arcsec per pix) is attached.
 Dense arcs in the blue
 ----------------------
 
+.. PP: And also required in the NIR arm.
+
 The sparse exposures are Ne arcs,
 and Ne has no strong lines at the blue end of the b arm,
 which leaves the PSF there unconstrained.
@@ -123,6 +125,8 @@ without the test for a peak (``doMaskSparseNeighbors``),
 in a narrower box (±2 pix in x; ``sparseNeighborMaskHalfWidth``)
 to preserve more of the candidate's own wings.
 
+.. PP: I think we lean heavily (certainly for the dense exposures, but also somewhat for the sparse exposures too) on the fibers at the edge of blocks, which have no neighbors on one side.
+
 The masking edits the stamp that Piff uses,
 which is why the Piff stamp size must match the candidate size
 (otherwise Piff re-extracts an unmasked stamp).
@@ -155,6 +159,8 @@ The dense arcs come from the detectorMap sequence,
 which was taken before the Run 30 fiberProfiles sequences,
 while the shaka arcs were taken after them.
 Combining them relies on the hexapod moves being repeatable.
+
+.. PP: note that we believe that in Run 30 the hexapod moves are indeed repeatable.
 
 The fitted PSF size (the determinant radius, at the average position)
 is 1.20--1.24 pix for b, 1.23--1.26 pix for r, 1.23--1.25 pix for m
@@ -239,3 +245,5 @@ using the template in ``examples/runTask/FitImagePsfTask.py``
     runTask.py pfs.drp.stella.fitImagePsf.FitImagePsfTask \
         detectorMap:DetectorMap=detectorMap.fits \
         --extra FitImagePsfTask.py --output psf:psf.fits
+
+.. PP: Strip all mentions of `runTask.py` from all the docs. It's for development use, and if you don't know how to use it, you shouldn't be using it.
