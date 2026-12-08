@@ -189,21 +189,22 @@ Jobs for different epochs are independent and can run in parallel
 
 Check the results (see :doc:`psfMatchCalibs`),
 then certify the outputs of each job for the validity range of the epochs it covers,
-from the job's RUN, not its output chain::
+from the job's output collection, selecting the job's arm with ``--id``.
+For the b job (and likewise for r, m and n)::
 
-    certifyDetectorMaps.py $REPO <RUN> $CALIBS --instrument PFS \
+    certifyDetectorMaps.py $REPO $PREFIX-psfMatch/$E/b $CALIBS --instrument PFS --id arm=b \
         --datasetType detectorMap_candidate --begin-date <BEGIN> --end-date <END>
-    certifyFiberProfiles.py $REPO <RUN> $CALIBS --instrument PFS \
+    certifyFiberProfiles.py $REPO $PREFIX-psfMatch/$E/b $CALIBS --instrument PFS --id arm=b \
         --datasetType fiberProfiles_candidate --begin-date <BEGIN> --end-date <END>
-    certifyImagePsfs.py $REPO <RUN> $CALIBS --instrument PFS \
+    certifyImagePsfs.py $REPO $PREFIX-psfMatch/$E/b $CALIBS --instrument PFS --id arm=b \
         --datasetType imagePsf_candidate --begin-date <BEGIN> --end-date <END>
 
-The certify scripts certify every candidate in the collection they are given.
+Without ``--id``, the certify scripts certify every candidate in the collection they are given.
 The b job has the r job's output in its inputs (for the r kernel),
-so the b output chain includes the r job's RUN,
-and certifying from the b chain would certify the r candidates as well as the b candidates.
-The r candidates are certified from the r job;
-certifying them again for the same validity range conflicts with that certification.
+so the b output chain includes the r job's RUN.
+Without ``--id arm=b``, certifying from the b chain would try to certify the r candidates again
+(as new copies), which fails with a conflict with their existing certification;
+the whole certification is rolled back, so the b candidates aren't certified either.
 
 All three must be certified:
 the per-exposure adjustment in the reductions corrects the traces
