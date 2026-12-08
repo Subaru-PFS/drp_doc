@@ -45,6 +45,14 @@ The Run 30 detectorMaps (:doc:`quality`) and imagePsfs (:doc:`fitImagePsf`)
 were propagated to each epoch with ``psfMatchCalibs``,
 using reference visits 148258 (r, b and n) and 150780 (m),
 and certified for each epoch's validity range.
+This demonstration was made before the trace centroids were corrected
+to the frame of the line peaks (:ref:`the trace correction <traceCorrection>`),
+so the propagated imagePsf was not certified or used.
+The correction changes the trace positions in x by about 0.01 pix rms (for r1),
+and at most about 0.03 pix
+(:ref:`the offset between lines and traces <lineTraceOffset>`),
+which is small compared with the x residuals below,
+and doesn't affect y.
 
 **Reductions.**
 All exposures were reduced with ``reduceExposure``,

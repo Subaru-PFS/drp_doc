@@ -84,14 +84,13 @@ and not linearly.
    so only the averages are meaningful.
 
 
-
 calculatePeakToCentroidBias
 ---------------------------
 
 ``calculatePeakToCentroidBias`` (``centroidBias.py``) calculates :math:`\mathbf{b}`
 at a set of positions,
 for a PSF optionally convolved with a spatially varying kernel.
-It measures the bias as the pipeline measures lines:
+It measures the bias the same way that the pipeline measures lines:
 
 1. The PSF is realized at each position, including its sub-pixel phase
    (the peak estimate of ``SdssCentroid`` depends on the sub-pixel phase).
@@ -127,3 +126,31 @@ a Gaussian PSF has zero bias at integer positions
 an asymmetric kernel (a core plus an offset wing) moves the bias
 towards the asymmetry, by more than 0.05 pix but less than the kernel's first moment;
 and the result doesn't depend on a large offset in the kernel.
+
+
+Correcting the traces
+---------------------
+
+The same approach corrects the trace centroids to the frame of the line peaks
+(:ref:`the trace correction <traceCorrection>`).
+``calculatePsfPeakOffsets`` (``centroidBias.py``) measures,
+on realizations of the PSF at a set of positions,
+both the line peak (as above)
+and the trace peak:
+the peak of the PSF summed over y,
+measured as ``CentroidTracesTask`` measures it
+(smoothing in x only, with FWHM ``CENTROID_FWHM``, and the same quartic correction).
+The difference (line peak minus trace peak) is the correction to add to the trace positions.
+This neglects the slope of the trace,
+the variation of the PSF over its own height,
+and the light of neighboring fibers.
+
+``TracePeakCorrection`` calculates the correction on a grid
+of 30 fibers × 20 rows (``psfNumFibers``, ``psfNumRows`` in ``CentroidTracesConfig``),
+averaging the line peak over 4 sub-pixel phases in y (``psfNumPhases``),
+and interpolates it (cubic spline in row, linear in fiberId).
+Grid points where the PSF model is unreliable are replaced by interpolation:
+rows beyond those covered by the PSF model's candidates (``psfRestrictRows``),
+and points where the core of the model has pixels more negative than 2% of its peak
+(``psfMaxCoreNegativity``; e.g., at the top of m1,
+where the line-peak estimate would otherwise jump by up to 0.5 pix).

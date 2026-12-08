@@ -3,8 +3,15 @@ Imaging PSF: fitImagePsf
 
 ``FitImagePsfTask`` (``fitImagePsf.py``) fits a model of the 2D PSF
 of a camera from arc exposures,
-for calculating the peak-to-centroid bias (:doc:`centroidBias`).
-The output is the ``imagePsf`` calibration (an ``lsst.afw.detection.Psf``).
+for calculating the peak-to-centroid bias (:doc:`centroidBias`)
+and for correcting the trace centroids to the frame of the line peaks
+(:ref:`the trace correction <traceCorrection>`).
+The output is written as ``imagePsf_candidate`` (an ``lsst.afw.detection.Psf``),
+and certified as the ``imagePsf`` calibration.
+Because the detectorMap fit uses the imagePsf to correct the traces,
+the imagePsf must be fit (and certified) before the detectorMap;
+it needs only an approximate detectorMap (e.g., from the previous run),
+which is adjusted to each exposure using the arc lines.
 
 
 Approach
@@ -36,22 +43,37 @@ so we need isolated lines:
   (``computeExclusionRadius``),
   or if they are flagged ``NOT_VISIBLE``, ``BLEND``, ``SUSPECT`` or ``REJECTED``,
   or if their centroid or flux measurement failed.
+  Some very bright lines are flagged ``NOT_VISIBLE`` (e.g., NeI 837.99 nm, which saturates),
+  and the exclusion zone ignores them,
+  so lines with a brighter ``NOT_VISIBLE`` line within the exclusion radius
+  are also excluded (``doExcludeNearInvisible``).
+* **Exposures.**
+  The PSF is fit to the ``calexp``, which has had scattered light subtracted
+  (scattered light would otherwise contaminate the wings of the PSF),
+  so the pipeline includes ``reduceExposure``.
 * **detectorMap.**
   The detectorMap for each exposure is first adjusted to that exposure
   with ``AdjustDetectorMapTask``,
-  using all the lines in the line list.
+  using all the lines in the line list,
+  but not the traces (which can't be corrected without the imagePsf).
   The adjusted detectorMaps are written as ``detectorMap_imagePsf`` (for the QA).
 
 Each line becomes a PSF candidate,
-with a stamp of 17 × 17 pix,
+with a stamp of 19 × 19 pix,
 and the candidates from all the input exposures are combined into one list
 for a single Piff fit.
 We use Piff's defaults except:
-the stamp size (17 pix; it must match the candidate size, see below),
-the model size (11 pix),
+the stamp size (19 pix; it must match the candidate size, see below),
+the model size (13 pix, so that the model includes the wings,
+which are about 1% of the peak at 4--5 pix from the center),
 the sampling (0.7, since the core is undersampled),
 the maximum number of candidates (1000, rather than 300),
 and the minimum unmasked fraction of a stamp (0.3, rather than 0.5).
+The arc lines are concentrated in a few rows,
+so if there are more candidates than the maximum,
+they are selected evenly over 20 bins in rows (``candidateRowBins``)
+rather than at random,
+so the model is constrained over the whole detector.
 Piff's spatial variation is second order.
 Piff requires a WCS, so a dummy WCS (1 arcsec per pix) is attached.
 
@@ -71,7 +93,7 @@ In a dense exposure, the stamp of each line includes the lines of the neighborin
 These are masked:
 
 * An exposure is classified as dense if the median separation of adjacent lit fibers
-  is less than the stamp size (17 pix);
+  is less than the stamp size (19 pix);
   the log reports "dense" or "sparse" for each exposure.
 * For each candidate,
   every reference line on a neighboring fiber whose box
@@ -92,6 +114,14 @@ These are masked:
   chosen at random.
   The dense candidates constrain the PSF where the sparse exposures have no lines,
   without dominating elsewhere.
+
+In sparse exposures, the unlit fibers still carry a little of the arc light
+(about 2% of the peak),
+which is too faint to detect in an individual stamp, but contaminates the fit.
+So in sparse exposures, the lines of every neighboring fiber are masked,
+without the test for a peak (``doMaskSparseNeighbors``),
+in a narrower box (±2 pix in x; ``sparseNeighborMaskHalfWidth``)
+to preserve more of the candidate's own wings.
 
 The masking edits the stamp that Piff uses,
 which is why the Piff stamp size must match the candidate size
@@ -129,7 +159,9 @@ Combining them relies on the hexapod moves being repeatable.
 The fitted PSF size (the determinant radius, at the average position)
 is 1.20--1.24 pix for b, 1.23--1.26 pix for r, 1.23--1.25 pix for m
 and 1.22--1.26 pix for n,
-from 3300--6200 candidates per camera.
+from 3300--6200 candidates per camera
+(these numbers are from the fit made before the changes to the stamp and model sizes
+and to the selection and masking of candidates).
 
 
 Quality assessment
@@ -153,13 +185,11 @@ so that the fit and the QA reserve the same lines.
 The default reserve fraction is zero:
 set ``reserve.fraction`` to the same value in both tasks to get held-out candidates.
 
-.. note::
-
-   The QA task's neighbor-masking defaults
-   (``neighborMaskHalfWidth`` = 2, ``neighborPeakThreshold`` = 5)
-   differ from those of the fit (3 and 3),
-   and it doesn't limit the number of dense candidates,
-   so its stamps aren't masked exactly as in the fit.
+The QA task uses the same selection and masking of candidates as the fit.
+In the stacked residual,
+pixels that are masked in most of the stamps (e.g., where the neighboring fibers are masked)
+are shown in gray (``minStackFraction``),
+since the mean of the few stamps in which they are unmasked is misleading.
 
 
 Running
@@ -187,16 +217,18 @@ see :doc:`running`)::
         -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm')" \
         -j 50 --skip-existing-in drpActor/reductions
 
-The ``imagePsf`` is a calibration dataset,
-so it can be certified directly::
+The PSF is written as ``imagePsf_candidate``,
+so an uncertified PSF can't be picked up as a calibration;
+certify it as ``imagePsf`` with ``certifyImagePsfs.py``::
 
-    butler certify-calibrations /work/datastore u/price/pipe2d-1823/20261116-imagePsf/<RUN> \
-        u/price/pipe2d-1823/20261116-calibs30 imagePsf --begin-date 2026-08-24T00:00:00
+    certifyImagePsfs.py /work/datastore u/price/pipe2d-1823/20261116-imagePsf/<RUN> \
+        u/price/pipe2d-1823/20261116-calibs30 --instrument PFS --begin-date 2026-08-24T00:00:00
 
-Look for these in the log:
+The following lines in the log are useful indicators of the task's progress and success:
 
 * "Visit N: adjusted detectorMap ..." (the per-exposure adjustment);
 * "Visit N: k/n line measurements selected as PSF candidates; dense|sparse exposure ...";
+* "Selected a/b candidates spread evenly over 20 bins in rows";
 * "Using a/b candidates from dense exposures ...";
 * "Fitted PSF (r1) size: ... pixels".
 

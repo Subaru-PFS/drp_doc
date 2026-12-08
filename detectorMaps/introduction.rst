@@ -17,7 +17,8 @@ It has two parts:
 
 1. **Fitting the detectorMap** (:doc:`model`, :doc:`quality`).
    The detectorMap model follows the light path from the slit to the pixels.
-   We have improved how it is fitted to arc lines and quartz traces,
+   We have improved how it is fitted to arc lines and quartz traces
+   (including correcting the trace centroids to the frame of the line peaks),
    and added an empirical correction for distortions in the detector itself,
    which reduces the systematic error in x to zero, or nearly zero, for the optical cameras.
 

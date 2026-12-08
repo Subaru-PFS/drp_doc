@@ -110,6 +110,9 @@ It uses two kinds of measurement:
   These are very numerous
   (about 20 million measurements per camera for a typical detectorMap sequence)
   and have high signal-to-noise ratio.
+  They are corrected to the frame of the arc-line peaks using the imagePsf
+  (see :ref:`the trace correction <traceCorrection>` below),
+  so the imagePsf must be fit before the detectorMap.
 
 The fit iterates:
 fit the optics distortion (and right-CCD affine transform),
@@ -196,6 +199,39 @@ the measured width of the PSF.
 In simulations with a realistic PSF,
 this makes the sub-pixel-phase bias of the two centroiders the same (±0.004 pix),
 and reduces the line-to-trace scatter from 0.0057 to 0.0023 pix.
+
+.. _traceCorrection:
+
+**Traces corrected to the frame of the line peaks.**
+Even with the same smoothing, the line and trace centroiders measure different things.
+``CentroidLinesTask`` measures the peak of the 2D image of a line,
+while ``CentroidTracesTask`` measures the peak of a single row of a continuum,
+which is the PSF summed over y.
+Where the PSF's asymmetry in x varies with y, these differ,
+by an amount that varies over the detector with the PSF.
+Because the traces outnumber the lines by about 100 to 1,
+the fit follows the traces,
+and the lines are left with large-scale x residuals of a few hundredths of a pixel
+(:numref:`figResidualsDx`; see :ref:`the offset between lines and traces <lineTraceOffset>`).
+So ``CentroidTracesTask`` now corrects each trace centroid
+to the frame of the line peaks (``doCorrectPsf``, default on),
+using the imagePsf (:doc:`fitImagePsf`) of the exposure.
+The correction (line peak minus trace peak) is calculated on a grid of fibers and rows
+by measuring both peaks, with the same estimators as the pipeline,
+on realizations of the PSF
+(``calculatePsfPeakOffsets`` and ``TracePeakCorrection`` in ``centroidBias.py``),
+and interpolated.
+Where the PSF model is unreliable
+(rows beyond those covered by its candidates,
+or where the core of the model has significantly negative pixels),
+the correction is interpolated from the reliable grid points.
+For r1, this reduces the rms of the arc-line x residuals about the traces
+from 0.010 to 0.0075 pix.
+The correction is used wherever traces are measured:
+in the detectorMap fit, the per-exposure adjustment (``reduceExposure``)
+and ``psfMatchCalibs``.
+If no imagePsf is available, the traces are not corrected,
+with a warning in the log.
 
 **Right CCD.**
 The ``MosaicPolynomialDistortion`` and the ``DetectorModel``

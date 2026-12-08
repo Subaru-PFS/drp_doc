@@ -9,6 +9,11 @@ with slit offsets and the detector correction
 (the ``detectorMap.yaml`` pipeline with default configuration;
 see :doc:`running` for the commands).
 The n arm went through ISR afresh, with cosmic-ray masking.
+These fits were made before the trace centroids were corrected to the frame of the line peaks
+(:ref:`the trace correction <traceCorrection>`);
+the correction reduces the small (up to about 0.03 pix) large-scale x residuals
+of the arc lines described below (:ref:`the offset between lines and traces <lineTraceOffset>`).
+
 
 
 Fit statistics
@@ -183,11 +188,26 @@ so the fit is not overfitting.
   e.g., about +0.03 pix near the top (y around 3500) of r1, r2 and r4,
   and -0.03 pix at the top of m3.
 
-.. todo::
+.. _lineTraceOffset:
 
-   Investigate the large-scale x structure in r, and the overall x offsets in m and n4.
-   One possibility is an offset between the arc lines and the traces,
-   which also constrain x.
+**Offset between lines and traces.**
+The large-scale x structure in r and m is an offset between the arc lines and the traces,
+not an error in the model.
+The traces outnumber the lines by about 100 to 1, so the fit follows the traces:
+for r1 (:numref:`figTraceResiduals`), the binned trace residuals are flat (0.003 pix rms),
+while the arc lines show a gradient across the detector
+(0.010 pix rms, with extremes of about ±0.03 pix in the corners).
+The two are centroided differently:
+the lines on the 2D image, and the traces row by row,
+which sums the PSF over y.
+Where the PSF's asymmetry in x varies with y, the two peaks differ,
+and the difference calculated from the imagePsf has the same pattern as the observed offset.
+The offset is small (up to about 0.03 pix)
+and affects only x, which matters much less than y for the wavelength calibration.
+Nevertheless, we have addressed it by correcting the trace centroids
+to the frame of the line peaks using the imagePsf (see :ref:`the trace correction <traceCorrection>`),
+which reduces the rms for r1 from 0.010 to 0.0075 pix.
+The fits, figures and tables in this document were made before this correction.
 
 .. _figResidualsDx:
 
@@ -207,6 +227,17 @@ so the fit is not overfitting.
    As for :numref:`figResidualsDx`, but for the y residual.
    The horizontal bands in n (and likely b) are per-line offsets common to all spectrographs:
    errors in the reference wavelengths.
+
+.. _figTraceResiduals:
+
+.. figure:: figures/traceResiduals_r1.png
+   :width: 100%
+
+   Median x residual of the arc lines (left), the traces (center)
+   and their difference (right) about the fitted r1 detectorMap,
+   in 128 × 128 pix bins, before the trace correction.
+   The lower panels show the median over each column of bins.
+   Made with ``scripts/compareTraceResiduals.py``.
 
 
 Detector corrections

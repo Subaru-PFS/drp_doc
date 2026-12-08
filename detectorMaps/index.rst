@@ -16,4 +16,5 @@ detectorMaps and Focus Changes
    psfMatch
    psfMatchCalibs
    running
+   validation
    run26

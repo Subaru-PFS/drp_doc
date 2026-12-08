@@ -11,13 +11,17 @@ and so to use ``psfMatchCalibs``.
 It was also after the hexapod was fixed, so the instrument was stable,
 and it was the most recent run for most of this work.
 
-The commands below are those used for Run 26, slightly simplified.
+The commands below are those used for Run 26, slightly simplified,
+updated for the correction of the trace centroids using the imagePsf
+(:ref:`the trace correction <traceCorrection>`),
+which was added after the Run 26 demonstration (:doc:`run26`).
 
 Setup::
 
     source ~/stacks/current/loadLSST.bash
     setup pfs_pipe2d
-    setup cp_pipe
+    setup -jr /path/to/datamodel   # with PIPE2D-1823
+    setup -jr /path/to/obs_pfs   # with PIPE2D-1823
     setup -jr /path/to/drp_stella   # with PIPE2D-1823
 
     REPO=/work/datastore
@@ -34,9 +38,10 @@ The collections and their roles:
    * - Collection
      - Contents
    * - ``$CALIBS30``
-     - Certified Run 30 detectorMap and imagePsf: inputs to imagePsf and psfMatch
+     - Certified Run 30 detectorMap and imagePsf: inputs to the detectorMap fit and psfMatch
    * - ``$CALIBS``
-     - Certified propagated calibs (psfMatch outputs): inputs to the reductions
+     - Certified propagated calibs (psfMatch outputs: detectorMap, fiberProfiles and imagePsf):
+       inputs to the reductions
    * - ``$PREFIX-detectorMap``
      - Run 30 detectorMap fit
    * - ``$PREFIX-imagePsf``
@@ -58,36 +63,16 @@ quietly falls back to the production calibs in ``PFS/defaults``,
 so check the calib lookup before reducing.
 
 
-1. Fit the detectorMaps
------------------------
-
-Fit the detectorMap from the Run 30 detectorMap sequence (est. 1--2 hours).
-The m arm uses its own visits, which keeps the b exposures of the m sequence out of the b fit::
-
-    pipetask --log-level pfs=INFO run --register-dataset-types -b $REPO \
-        -p '$DRP_STELLA_DIR/pipelines/detectorMap.yaml' \
-        -i drpActor/reductions,PFS/defaults \
-        -o $PREFIX-detectorMap \
-        -d "(visit IN (148302..148332) AND arm IN ('b', 'r', 'n')) OR (visit IN (148334..148348) AND arm = 'm')" \
-        -j 50 --skip-existing-in drpActor/reductions
-
-(For Run 26, the n arm was run separately, from a fresh ISR collection,
-to get cosmic-ray masking for n.)
-Slit offsets and the detector correction are on by default in ``detectorMap.yaml``.
-Check the fit statistics in the log
-(see :doc:`quality`),
-then certify the ``detectorMap_candidate`` from each RUN::
-
-    certifyDetectorMaps.py $REPO <RUN> $CALIBS30 --instrument PFS --begin-date 2026-08-24T00:00:00
-
-The certify scripts take everything in a RUN,
-so a RUN must not contain superseded datasets (e.g., from a camera that was re-run);
-they refuse to certify them.
-
-
-2. Fit the imagePsf
+1. Fit the imagePsf
 -------------------
 
+The detectorMap fit corrects the trace centroids using the imagePsf
+(:ref:`the trace correction <traceCorrection>`),
+so the imagePsf comes first.
+It needs only an approximate detectorMap,
+which is adjusted to each exposure using the arc lines;
+we used an earlier fit of the Run 30 detectorMap, certified in ``$CALIBS30``
+(without one, the production detectorMap in ``PFS/defaults`` is used).
 Fit the imagePsf (est. 15--30 minutes; see :doc:`fitImagePsf` for the choice of visits)::
 
     pipetask --log-level pfs=INFO run --register-dataset-types -b $REPO \
@@ -97,9 +82,42 @@ Fit the imagePsf (est. 15--30 minutes; see :doc:`fitImagePsf` for the choice of 
         -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313) AND arm = 'n')" \
         -j 50 --skip-existing-in drpActor/reductions
 
-    butler certify-calibrations $REPO <RUN> $CALIBS30 imagePsf --begin-date 2026-08-24T00:00:00
 
-Check the PSF sizes (about 1.2--1.26 pix) and the numbers of candidates.
+Check the PSF sizes (about 1.2--1.26 pix) and the numbers of candidates,
+then certify the ``imagePsf_candidate`` from each RUN::
+
+    certifyImagePsfs.py $REPO <RUN> $CALIBS30 --instrument PFS --begin-date 2026-08-24T00:00:00
+
+
+2. Fit the detectorMaps
+-----------------------
+
+Fit the detectorMap from the Run 30 detectorMap sequence (est. 1--2 hours),
+with ``$CALIBS30`` in the inputs so that the imagePsf is found.
+The m arm uses its own visits, which keeps the b exposures of the m sequence out of the b fit::
+
+    pipetask --log-level pfs=INFO run --register-dataset-types -b $REPO \
+        -p '$DRP_STELLA_DIR/pipelines/detectorMap.yaml' \
+        -i $CALIBS30,drpActor/reductions,PFS/defaults \
+        -o $PREFIX-detectorMap \
+        -d "(visit IN (148302..148332) AND arm IN ('b', 'r', 'n')) OR (visit IN (148334..148348) AND arm = 'm')" \
+        -j 50 --skip-existing-in drpActor/reductions
+
+(For Run 26, the n arm was run separately, from a fresh ISR collection,
+to get cosmic-ray masking for n.)
+Slit offsets and the detector correction are on by default in ``detectorMap.yaml``.
+If no imagePsf is found, the traces are silently left uncorrected
+(apart from a warning in the log),
+so check the log for "Corrected trace centroids to the line frame using the PSF".
+Check the fit statistics in the log
+(see :doc:`quality`),
+then certify the ``detectorMap_candidate`` from each RUN::
+
+    certifyDetectorMaps.py $REPO <RUN> $CALIBS30 --instrument PFS --begin-date 2026-08-24T00:00:00
+
+The certify scripts take everything in a RUN,
+so a RUN must not contain superseded datasets (e.g., from a camera that was re-run);
+they refuse to certify them.
 
 
 3. Propagate the calibs
@@ -153,6 +171,12 @@ so certifying from the chain would certify r twice)::
         --datasetType detectorMap_candidate --begin-date <BEGIN> --end-date <END>
     certifyFiberProfiles.py $REPO <RUN> $CALIBS --instrument PFS \
         --datasetType fiberProfiles_candidate --begin-date <BEGIN> --end-date <END>
+    certifyImagePsfs.py $REPO <RUN> $CALIBS --instrument PFS \
+        --datasetType imagePsf_candidate --begin-date <BEGIN> --end-date <END>
+
+All three must be certified:
+the per-exposure adjustment in the reductions corrects the traces
+with the imagePsf for the exposure's focus (the convolved PSF from ``psfMatchCalibs``).
 
 An overlapping certification (e.g., from an earlier run) must first be removed
 with ``butlerDecertify.py``.
@@ -161,7 +185,8 @@ with ``butlerDecertify.py``.
 4. Reduce
 ---------
 
-Check that every (visit, camera) to be reduced finds its calibs in ``$CALIBS``,
+Check that every (visit, camera) to be reduced finds its calibs
+(detectorMap, fiberProfiles and imagePsf) in ``$CALIBS``,
 then reduce as usual, with the propagated calibs first in the inputs::
 
     pipetask --log-level pfs=INFO run --register-dataset-types -b $REPO \

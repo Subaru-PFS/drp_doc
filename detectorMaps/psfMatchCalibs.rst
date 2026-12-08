@@ -2,7 +2,7 @@ Propagating calibrations: psfMatchCalibs
 ========================================
 
 ``PsfMatchCalibsTask`` (``psfMatchCalibs.py``) combines the pieces of the previous pages
-to make a detectorMap and fiberProfiles for the focus of a target exposure,
+to make a detectorMap, fiberProfiles and imagePsf for the focus of a target exposure,
 from calibrations made at the focus of a reference exposure.
 It runs in the ``psfMatchCalibs.yaml`` pipeline:
 
@@ -28,6 +28,8 @@ Steps
    so we centroid lines and traces on the reference
    and adjust its detectorMap with ``AdjustDetectorMapTask``
    (traces are always used, ``doForceTraces``, even for arcs).
+   The trace centroids are corrected to the frame of the line peaks
+   with the reference imagePsf (:ref:`the trace correction <traceCorrection>`).
    The rest of the calculation is relative to this adjusted detectorMap.
 
 2. **Warp** (``doWarp``, default).
@@ -90,8 +92,16 @@ Steps
    since the kernel doesn't include it.
    The normalization is copied unchanged.
 
-7. **Check against the target** (``doCheckTarget``, default).
-   Lines and traces are measured on the target with the new detectorMap and fiberProfiles,
+7. **imagePsf.**
+   The PSF of the target is the reference imagePsf convolved with the kernel
+   (``ConvolvedPsf``, in ``convolvedPsf.py``).
+   The shift in the kernel is removed, so the PSF is centered on the requested position.
+   This PSF is needed to correct the trace centroids of exposures at the target's focus
+   (in the per-exposure adjustment), so it must be certified with the detectorMap.
+
+8. **Check against the target** (``doCheckTarget``, default).
+   Lines and traces are measured on the target with the new detectorMap and fiberProfiles
+   (with the traces corrected using the new imagePsf),
    and their residuals reported about the median
    (the per-exposure adjustment will remove an overall offset).
    Lines are used only if unflagged, with status ``GOOD``, and with signal-to-noise ratio above
@@ -100,8 +110,9 @@ Steps
    after 3 iterations of 4-sigma rejection.
    Look for "Target measurements about new detectorMap" in the log.
 
-The outputs are ``detectorMap_candidate`` and ``fiberProfiles_candidate``
-(for the target visit),
+The outputs are ``detectorMap_candidate``, ``fiberProfiles_candidate`` and ``imagePsf_candidate``,
+which are certified with ``certifyDetectorMaps.py``, ``certifyFiberProfiles.py``
+and ``certifyImagePsfs.py``,
 and the kernel, ``psfMatchKernel`` (for the target visit).
 
 
@@ -131,7 +142,8 @@ then the blue arm with the red arm's output collection added to the inputs::
 
 The other arm's kernel is found by a prerequisite lookup (``lookupDatasetsForArm``),
 which must find exactly one ``psfMatchKernel`` for the target visit.
-No ``psfMatchKernel`` is written for the blue arm.
+No ``psfMatchKernel`` is written for the blue arm;
+its imagePsf is the b reference imagePsf convolved with the red-arm kernel.
 
 
 Choosing inputs
@@ -176,8 +188,13 @@ b uses the kernel of the epoch's primary red arm.
 **Validity.**
 The calibrations for each epoch are certified for the validity range of the epoch
 (or the range of all the epochs that borrow them),
-with ``certifyDetectorMaps.py`` and ``certifyFiberProfiles.py``.
+with ``certifyDetectorMaps.py``, ``certifyFiberProfiles.py`` and ``certifyImagePsfs.py``.
+All three must be certified:
+without the imagePsf, the per-exposure adjustment uses uncorrected traces
+(with only a warning in the log).
 
+
+.. _psfMatchCalibsChecks:
 
 Checking the results
 --------------------
