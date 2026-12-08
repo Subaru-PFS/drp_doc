@@ -8,13 +8,13 @@ and the quartz exposures,
 with slit offsets and the detector correction
 (the ``detectorMap.yaml`` pipeline with default configuration;
 see :doc:`running` for the commands).
-The n arm went through ISR afresh, with cosmic-ray masking.
+The n arm went through ISR afresh, with cosmic-ray masking;
+for the optical cameras, the ISR products were reused from the ``drpActor/reductions`` collection,
+since not much has changed in the optical ISR.
 These fits were made before the trace centroids were corrected to the frame of the line peaks
 (:ref:`the trace correction <traceCorrection>`);
 the correction reduces the small (up to about 0.03 pix) large-scale x residuals
 of the arc lines described below (:ref:`the offset between lines and traces <lineTraceOffset>`).
-
-.. PP: And the optical cameras were reused from collection=drpActor/reductions, since not much has changed on the optical ISR.
 
 
 Fit statistics
@@ -31,7 +31,8 @@ y includes only the arc lines.
    The rms values include the measurement noise;
    the soften values exclude it (see :doc:`introduction`).
    The y soften is also converted to a velocity.
-   "Points" is the number of measurements (lines and traces) in the final fit.
+   "Points" is the number of measurements (lines and traces) in the final fit;
+   nearly all are traces (for r1, 22.38 million traces and 0.18 million lines).
    :header-rows: 1
    :widths: 12 12 12 12 12 15 12
 
@@ -47,116 +48,113 @@ y includes only the arc lines.
      - 0.020
      - 0.000
      - 0.021
-     - 0.90
+     - 0.83
      - 20.9
    * - b2
      - 0.019
      - 0.022
      - 0.000
      - 0.025
-     - 1.07
+     - 0.98
      - 20.5
    * - b3
      - 0.017
      - 0.018
      - 0.000
      - 0.017
-     - 0.75
+     - 0.67
      - 21.0
    * - b4
      - 0.018
      - 0.020
      - 0.000
      - 0.021
-     - 0.90
+     - 0.83
      - 20.7
    * - r1
      - 0.012
      - 0.016
      - 0.000
      - 0.015
-     - 0.47
+     - 0.48
      - 22.6
    * - r2
      - 0.012
      - 0.015
      - 0.000
      - 0.012
-     - 0.38
+     - 0.39
      - 22.9
    * - r3
      - 0.012
      - 0.014
      - 0.000
      - 0.010
-     - 0.33
+     - 0.32
      - 22.9
    * - r4
      - 0.012
      - 0.016
      - 0.000
      - 0.015
-     - 0.47
+     - 0.48
      - 22.4
    * - m1
      - 0.024
      - 0.020
      - 0.003
      - 0.016
-     - 0.25
+     - 0.28
      - 7.5
    * - m2
      - 0.022
      - 0.023
      - 0.000
      - 0.020
-     - 0.31
+     - 0.35
      - 7.5
    * - m3
      - 0.022
      - 0.022
      - 0.000
      - 0.019
-     - 0.31
+     - 0.34
      - 7.7
    * - m4
      - 0.026
      - 0.024
      - 0.007
      - 0.018
-     - 0.30
+     - 0.32
      - 7.6
    * - n1
      - 0.013
      - 0.026
      - 0.005
      - 0.041
-     - 0.86
+     - 0.91
      - 21.5
    * - n2
      - 0.014
      - 0.023
      - 0.004
      - 0.036
-     - 0.75
+     - 0.80
      - 22.6
    * - n3
      - 0.018
      - 0.021
      - 0.010
      - 0.028
-     - 0.59
+     - 0.62
      - 21.6
    * - n4
      - 0.016
      - 0.022
      - 0.010
      - 0.040
-     - 0.85
+     - 0.89
      - 21.9
-
-.. PP: In the PDF, the table headings are justified, and the first two words fill the width, but that makes it appear to blend across the columns. Can you fix this, or is this just how RST->latex works?
-.. PP: "Points": can you distinguish between lines and traces?
 
 The main points are:
 
@@ -165,7 +163,7 @@ The main points are:
   and 0.004--0.010 pix for n.
 * **y:** the soften is 0.010--0.015 pix for r (0.3--0.5 km/s),
   0.016--0.020 pix for m (about 0.3 km/s),
-  0.017--0.025 pix for b (0.7--1.1 km/s),
+  0.017--0.025 pix for b (0.7--1.0 km/s),
   and 0.028--0.041 pix for n (0.6--0.9 km/s).
 
 The y residuals in n are dominated by line-to-line offsets
@@ -221,9 +219,6 @@ The fits, figures and tables in this document were made before this correction.
    Median x residual of the arc lines (used and reserved) about the fitted detectorMap,
    in 128 × 128 pix bins with at least 5 lines, for each camera.
    No overall offset has been removed.
-   Made with ``scripts/plotDetectorMapResiduals.py``.
-
-.. PP: Remove all references to scripts that are not in the official repo. What they contain should be described in the section on "validation".
 
 .. _figResidualsDy:
 
@@ -243,7 +238,6 @@ The fits, figures and tables in this document were made before this correction.
    and their difference (right) about the fitted r1 detectorMap,
    in 128 × 128 pix bins, before the trace correction.
    The lower panels show the median over each column of bins.
-   Made with ``scripts/compareTraceResiduals.py``.
 
 
 Detector corrections
@@ -274,9 +268,8 @@ even though they are fit to independent data.
 They do (:numref:`tableCorrectionCorrelation`):
 the r and m corrections of each spectrograph are correlated at 0.57--0.72 over the whole detector,
 and 0.71--0.88 near the edges of the CCDs,
-while the b corrections (from different detectors) are uncorrelated or only weakly correlated with either (at most 0.26).
-
-.. PP: The largest correlation with b appears to be 0.15, not 0.26.
+while the b corrections (from different detectors) are uncorrelated or only weakly correlated with either
+(at most 0.26 over the whole detector, for b2-m2).
 
 .. _tableCorrectionCorrelation:
 
@@ -284,7 +277,6 @@ while the b corrections (from different detectors) are uncorrelated or only weak
    spectrograph, over the whole detector, within 150 pix of the edges of the CCDs,
    and in the interior.
    The r and m arms share their detectors; b is a control.
-   Made with ``scripts/correlateDetectorCorrections.py``.
    :header-rows: 1
    :widths: 25 25 25 25
 
@@ -300,6 +292,10 @@ while the b corrections (from different detectors) are uncorrelated or only weak
      - +0.05
      - +0.07
      - +0.06
+   * - b1-m1
+     - -0.03
+     - +0.01
+     - -0.07
    * - r2-m2
      - +0.59
      - +0.73
@@ -308,6 +304,10 @@ while the b corrections (from different detectors) are uncorrelated or only weak
      - -0.05
      - +0.15
      - -0.15
+   * - b2-m2
+     - +0.26
+     - +0.28
+     - +0.26
    * - r3-m3
      - +0.72
      - +0.88
@@ -316,6 +316,10 @@ while the b corrections (from different detectors) are uncorrelated or only weak
      - +0.05
      - +0.11
      - +0.01
+   * - b3-m3
+     - +0.05
+     - +0.05
+     - +0.05
    * - r4-m4
      - +0.57
      - +0.80
@@ -324,6 +328,10 @@ while the b corrections (from different detectors) are uncorrelated or only weak
      - +0.03
      - +0.03
      - +0.03
+   * - b4-m4
+     - +0.14
+     - +0.09
+     - +0.20
 
 .. _figDetectorCorrections:
 

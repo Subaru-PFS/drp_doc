@@ -179,7 +179,12 @@ so the target should be chosen to represent a period with constant focus (an "ep
   Assigning to the nearest neighbor keeps each set of calibrations' validity contiguous
   and prevents overlapping validity ranges.
 
-.. PP: Arcs with lines covering the whole detector are preferred above all (good S/N, little continuum contamination, low variability), but we weren't taking regular arcs in earlier runs, so we are forced to resort to sky exposures.
+Arcs with lines covering the whole detector would be preferred above all as targets
+(high signal-to-noise ratio, little continuum contamination, and little variability),
+but regular arcs weren't taken in earlier runs (including Run 26),
+so we had to use sky exposures.
+The reference must then also be a sky exposure,
+since the two must have the same kind of emission lines.
 
 **Arms.**
 r and m each measure their own kernel.
@@ -201,7 +206,8 @@ without the imagePsf, the per-exposure adjustment uses uncorrected traces
 Checking the results
 --------------------
 
-Check these in the ``psfMatchCalibs`` log for each job:
+Check these in the ``psfMatchCalibs`` log for each job
+(the thresholds are guidance for review, and are not applied by the code):
 
 * **Kernel sum:** about 0.7--1.5; values outside 0.3--3 are suspect.
   It isn't measured for b.

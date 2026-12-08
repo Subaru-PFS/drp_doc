@@ -18,7 +18,7 @@ the propagated calibrations give positions good to a few hundredths of a pixel:
 
 * **Sky lines:** median soften of at most 0.032 pix in x,
   and 0--0.074 pix in y
-  (0--0.7 km/s in r, 0.6--0.8 km/s in m, 0.8--1.6 km/s in n, 1.4--2.8 km/s in b).
+  (0--0.7 km/s in r, 0.7--0.8 km/s in m, 0.9--1.6 km/s in n, 1.3--2.6 km/s in b).
 * **Quartz traces:** median soften of 0--0.04 pix in x;
   extracted quartz flux stable to 0.16--0.8%.
 * **Twilight** solar features (b, r): medians of -2.1 to +0.9 km/s
@@ -130,7 +130,7 @@ Sky lines
      - 0.013
      - 0.034
      - 0.080
-     - 1.4
+     - 1.3
      - 0.041
      - 0.064
    * - b2
@@ -139,7 +139,7 @@ Sky lines
      - 0.028
      - 0.046
      - 0.083
-     - 2.0
+     - 1.8
      - 0.051
      - 0.075
    * - b3
@@ -148,7 +148,7 @@ Sky lines
      - 0.008
      - 0.066
      - 0.110
-     - 2.8
+     - 2.6
      - 0.041
      - 0.092
    * - b4
@@ -157,7 +157,7 @@ Sky lines
      - 0.012
      - 0.040
      - 0.087
-     - 1.7
+     - 1.6
      - 0.041
      - 0.067
    * - r1
@@ -202,7 +202,7 @@ Sky lines
      - 0.000
      - 0.037
      - 0.051
-     - 0.6
+     - 0.7
      - 0.043
      - 0.063
    * - m2
@@ -211,7 +211,7 @@ Sky lines
      - 0.023
      - 0.043
      - 0.056
-     - 0.7
+     - 0.8
      - 0.052
      - 0.067
    * - m3
@@ -220,7 +220,7 @@ Sky lines
      - 0.012
      - 0.047
      - 0.060
-     - 0.7
+     - 0.8
      - 0.047
      - 0.068
    * - m4
@@ -229,7 +229,7 @@ Sky lines
      - 0.014
      - 0.038
      - 0.052
-     - 0.6
+     - 0.7
      - 0.045
      - 0.061
    * - n1
@@ -238,7 +238,7 @@ Sky lines
      - 0.019
      - 0.040
      - 0.046
-     - 0.8
+     - 0.9
      - 0.026
      - 0.046
    * - n2
@@ -247,7 +247,7 @@ Sky lines
      - 0.033
      - 0.049
      - 0.055
-     - 1.0
+     - 1.1
      - 0.040
      - 0.057
    * - n3
@@ -271,8 +271,8 @@ Sky lines
 
 The x soften is small everywhere (medians of at most 0.032 pix).
 In y, r is best (medians 0--0.022 pix, at most 0.7 km/s),
-m and n have 0.037--0.074 pix (0.6--1.6 km/s),
-and b has 0.034--0.066 pix (1.4--2.8 km/s) with the largest spread between visits
+m and n have 0.037--0.074 pix (0.7--1.6 km/s),
+and b has 0.034--0.066 pix (1.3--2.6 km/s) with the largest spread between visits
 (:numref:`figRun26SkySoften`).
 The b spread is shared by all four spectrographs from night to night
 (:numref:`figRun26SkySoftenTime`),
@@ -326,8 +326,8 @@ and a remainder (:numref:`figRun26Components`).
 **Per-line: the sky-line wavelengths.**
 The per-line offsets are the same in all four spectrographs
 (correlations of 0.73--1.00 between spectrographs),
-with rms of 0.017 pix (0.5 km/s) in r, 0.034 pix (0.5 km/s) in m,
-0.049 pix (1.0 km/s) in n and 0.045 pix (1.9 km/s, from only 8 lines) in b,
+with rms of 0.017 pix (0.5 km/s) in r, 0.034 pix (0.6 km/s) in m,
+0.049 pix (1.1 km/s) in n and 0.045 pix (1.8 km/s, from only 8 lines) in b,
 and per-spectrograph deviations of only 0.003--0.025 pix.
 An error in the propagated calibrations would differ between spectrographs,
 so these offsets come from the sky-line reference wavelengths
@@ -476,12 +476,12 @@ Conclusions
 1. The propagated calibrations are good:
    about the adjusted per-exposure maps,
    the sky lines have soften of at most 0.032 pix in x and 0--0.074 pix in y
-   (median per camera; 0--2.8 km/s),
+   (median per camera; 0--2.6 km/s),
    the quartz traces 0--0.04 pix,
    and the twilights agree with the certified maps to within ±2 km/s.
 2. The residual is static, and mostly doesn't come from the propagation.
    The largest part in m and n comes from the sky-line reference wavelengths
-   (common to all spectrographs; 0.5--1.9 km/s rms).
+   (common to all spectrographs; 0.5--1.8 km/s rms).
 3. Per-fiber slit offsets along the dispersion direction
    differ between Run 30 and Run 26 by 0.008--0.034 pix rms,
    mostly in SM2 and SM3.

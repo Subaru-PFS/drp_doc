@@ -97,34 +97,38 @@ def main():
         "peak shift": (shifts.dx, shifts.dy),
     }
 
-    fig, axes = plt.subplots(2, 3, figsize=(7.5, 5.4), sharex=True, sharey=True)
-    for jj, (name, values) in enumerate(quantities.items()):
-        for ii, axis in enumerate("xy"):
+    # One color scale per row (x, y), shared by the three panels, so the panels can be compared by eye
+    fig, axes = plt.subplots(2, 3, figsize=(7.5, 5.2), sharex=True, sharey=True)
+    for ii, axis in enumerate("xy"):
+        medians = {name: np.nanmedian(values[ii]) for name, values in quantities.items()}
+        limit = max(
+            0.01, max(3 * robustRms(values[ii] - medians[name]) for name, values in quantities.items())
+        )
+        for jj, (name, values) in enumerate(quantities.items()):
             ax = axes[ii, jj]
             ax.grid(False)
             value = values[ii]
-            median = np.nanmedian(value)
+            median = medians[name]
             rms = robustRms(value)
             print(
                 f"{name} d{axis}: median {median:+.4f}, robust rms {rms:.4f}, "
                 f"range {np.nanmin(value):+.4f}..{np.nanmax(value):+.4f} pix"
             )
-            limit = max(0.01, 3 * rms)
             image = ax.scatter(
                 xx, yy, c=value - median, s=6, cmap=DIVERGING, vmin=-limit, vmax=limit, marker="s"
             )
             ax.set_title(f"{name} d{axis}\nmedian {median:+.3f}, rms {rms:.3f} pix", fontsize=7)
-            cbar = fig.colorbar(image, ax=ax, fraction=0.046, pad=0.02)
-            cbar.ax.tick_params(labelsize=6)
             ax.tick_params(labelsize=6)
             ax.set_aspect("equal")
+        cbar = fig.colorbar(image, ax=list(axes[ii]), fraction=0.03, pad=0.02)
+        cbar.set_label(f"d{axis} (pix)", fontsize=7)
+        cbar.ax.tick_params(labelsize=6)
     for ax in axes[-1]:
         ax.set_xlabel("x (pix)", fontsize=7)
     for ax in axes[:, 0]:
         ax.set_ylabel("y (pix)", fontsize=7)
     camera = f"{args.arm}{args.spectrograph}"
     fig.suptitle(f"{camera}: reference {args.reference}, target {args.target} (median removed)", fontsize=8)
-    fig.tight_layout()
     fig.savefig(args.output, dpi=200, bbox_inches="tight")
     print(f"Wrote {args.output}")
 

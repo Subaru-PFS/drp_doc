@@ -78,18 +78,18 @@ Piff's spatial variation is second order.
 Piff requires a WCS, so a dummy WCS (1 arcsec per pix) is attached.
 
 
-Dense arcs in the blue
-----------------------
-
-.. PP: And also required in the NIR arm.
+Dense arcs in the blue and NIR arms
+-----------------------------------
 
 The sparse exposures are Ne arcs,
-and Ne has no strong lines at the blue end of the b arm,
+and Ne doesn't have strong lines over the whole of the b and n arms,
 which leaves the PSF there unconstrained.
-We therefore include a dense (all fibers lit) HgCd arc for b.
-Similarly for n, Ne is sparse beyond about 1047 nm,
+We therefore include dense (all fibers lit) arcs of other lamps for these arms.
+For b, Ne has no strong lines at the blue end, so we include a dense HgCd arc.
+For n, Ne is sparse beyond about 1047 nm,
 so we include a dense Ar arc,
-which has 14 lines brighter than 1000 counts/s between 1047 and 1250 nm.
+which has 14 lines brighter than 1000 counts/s between 1047 and 1250 nm;
+a dense Xe arc should also be included, for lines at the blue end of n.
 
 In a dense exposure, the stamp of each line includes the lines of the neighboring fibers.
 These are masked:
@@ -125,7 +125,11 @@ without the test for a peak (``doMaskSparseNeighbors``),
 in a narrower box (±2 pix in x; ``sparseNeighborMaskHalfWidth``)
 to preserve more of the candidate's own wings.
 
-.. PP: I think we lean heavily (certainly for the dense exposures, but also somewhat for the sparse exposures too) on the fibers at the edge of blocks, which have no neighbors on one side.
+With the neighbors masked, the wings of the PSF are constrained largely by
+the fibers at the edges of the slit blocks,
+which have no neighbors on one side.
+This is certainly the case for the dense exposures,
+but also to some extent for the sparse exposures.
 
 The masking edits the stamp that Piff uses,
 which is why the Piff stamp size must match the candidate size
@@ -153,14 +157,14 @@ Inputs used for Run 30
      - Ne alone is sufficient
    * - n
      - 149263 (shaka Ne), 148313 (dense Ar, 15 s)
-     - Ar fills 1047--1250 nm
+     - Ar fills 1047--1250 nm; no Xe arc was included for the blue end
 
 The dense arcs come from the detectorMap sequence,
 which was taken before the Run 30 fiberProfiles sequences,
 while the shaka arcs were taken after them.
-Combining them relies on the hexapod moves being repeatable.
-
-.. PP: note that we believe that in Run 30 the hexapod moves are indeed repeatable.
+Combining them relies on the hexapod moves being repeatable,
+which we believe they are in Run 30
+(the hexapod was fixed after Run 29; see :doc:`focus`).
 
 The fitted PSF size (the determinant radius, at the average position)
 is 1.20--1.24 pix for b, 1.23--1.26 pix for r, 1.23--1.25 pix for m
@@ -211,16 +215,14 @@ and writes copies of the calibs with a visit dimension
 which the task reads as regular inputs.
 The detectorMap of the first visit is used as the starting point for all of them.
 
-With pipetask (for the Run 30 exposures above, b, r and m;
-the n arm is run separately, with its own ISR collection;
-see :doc:`running`)::
+With pipetask (for the Run 30 exposures above; see :doc:`running`)::
 
-    pipetask --log-level pfs=INFO run --register-dataset-types \
+    pipetask --log-level pfs=INFO run \
         -b /work/datastore \
         -p '$DRP_STELLA_DIR/pipelines/fitImagePsf.yaml' \
         -i u/price/pipe2d-1823/20261116-calibs30,drpActor/reductions,PFS/defaults \
         -o u/price/pipe2d-1823/20261116-imagePsf \
-        -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm')" \
+        -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313) AND arm = 'n')" \
         -j 50 --skip-existing-in drpActor/reductions
 
 The PSF is written as ``imagePsf_candidate``,
@@ -237,13 +239,3 @@ The following lines in the log are useful indicators of the task's progress and 
 * "Selected a/b candidates spread evenly over 20 bins in rows";
 * "Using a/b candidates from dense exposures ...";
 * "Fitted PSF (r1) size: ... pixels".
-
-For development, the task can also be run without a butler with ``runTask.py``,
-using the template in ``examples/runTask/FitImagePsfTask.py``
-(edit the arm, spectrograph, and the lists of exposures and pfsConfigs)::
-
-    runTask.py pfs.drp.stella.fitImagePsf.FitImagePsfTask \
-        detectorMap:DetectorMap=detectorMap.fits \
-        --extra FitImagePsfTask.py --output psf:psf.fits
-
-.. PP: Strip all mentions of `runTask.py` from all the docs. It's for development use, and if you don't know how to use it, you shouldn't be using it.

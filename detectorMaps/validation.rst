@@ -2,21 +2,12 @@ Validation and QA
 =================
 
 This page lists what we checked at each stage of the revised pipeline
-to be sure that its products were good,
-and what to check when running it again.
+to be sure that its products were good.
+These are the checks to make when running the pipeline,
+and the measurements that could be incorporated into the QA package.
 Results are on the pages for each stage
 and, for the Run 26 reprocessing, in :doc:`run26`.
 
-The checks fall into three kinds:
-
-* **Algorithm tests:** unit tests and synthetic data,
-  checking that each piece does what it should where the truth is known.
-* **Product checks:** statistics and plots of each product,
-  checked against expectations before the product is used by the next stage.
-* **End-to-end checks:** measurements on the reduced data
-  that don't depend on how the calibrations were made.
-
-.. PP: Don't need to mention algorithm tests (here or anywhere below). We only need to mention checks that the user should do when running the pipeline, and checks/measurements that can be incorporated into the QA package.
 
 Inputs
 ------
@@ -26,13 +17,9 @@ Before running anything, we checked the selection of exposures:
 * **Epochs.** Every selected exposure has ``W_SHEXDT`` in its raw header,
   and the epochs it defines (:doc:`psfMatchCalibs`)
   agree with what we know of the hexapod moves in the run.
-* **Selection.** The quartz and twilight exposures selected are those expected;
-  no open-use science exposure was dropped as engineering;
-  and the engineering night (focus sweeps and raster scans) is excluded.
-* **Inputs exist.** Every selected exposure has an ISR product
-  (``postISRCCD``) for every camera.
+* **Selection.** The quartz and twilight exposures selected are those expected,
+  and no open-use science exposure was dropped as engineering.
 
-.. PP: Don't need to mention excluding the engineering night, or that the ISR products exist.
 
 detectorMaps
 ------------
@@ -48,12 +35,16 @@ For every camera:
 
 **Reserved lines.**
 10% of the lines are reserved from the fit.
-Their residuals have the same rms as those of the lines used in the fit
-(to within 0.002 pix), so the fit is not overfitting.
+The robust rms of the residuals of the reserved lines should be the same as that of all the lines
+(we found agreement to within 0.002 pix), showing that the fit is not overfitting.
 
 **Residual maps** (:numref:`figResidualsDx`, :numref:`figResidualsDy`).
-The residuals of the arc lines, binned over the detector,
-show where the model is missing freedom.
+For each camera, we take the arc lines (not traces) used in or reserved from the fit,
+from ``detectorMapLines``,
+and map the median of their x and y residuals about the fitted detectorMap
+in 128 × 128 pix bins (with at least 5 lines),
+without removing an overall offset.
+The maps show where the model is missing freedom.
 For cameras with a poor y fit,
 the per-line residuals separate three causes:
 
@@ -65,9 +56,14 @@ the per-line residuals separate three causes:
 * missing model freedom: structure in the maps.
 
 For n, the reference wavelengths dominate.
-In x, we compared the arc-line residuals with the trace residuals
-(:numref:`figTraceResiduals`):
-the large-scale structure in the arc lines (up to about 0.03 pix)
+
+**Lines against traces** (:numref:`figTraceResiduals`).
+The x residuals of the arc lines (at their fiberId and wavelength)
+and of the traces (at their fiberId and row)
+are binned in the same way, along with their difference (lines minus traces).
+The traces should be flat,
+and the difference should be small (an rms of about 0.0075 pix over the bins for r1).
+A large-scale difference (up to about 0.03 pix before the correction)
 is an offset between lines and traces that comes from the way the two are centroided,
 not from the model (:ref:`the offset between lines and traces <lineTraceOffset>`).
 This led to the correction of the trace centroids using the imagePsf
@@ -78,14 +74,23 @@ and how many grid points were replaced where the PSF model is unreliable;
 check that it was applied for every camera.
 
 **Detector corrections** (:numref:`figDetectorCorrections`).
+We map the x component of the detector correction (``BSplineDistortion``) for each camera,
+with its rms over the detector.
 The detector correction should describe the detector, not the optics or the slit,
 so we checked that it behaves like a property of the detector:
 
 * its largest features are at the edges of the CCDs (the epoxy blobs);
 * the r and m corrections of the same spectrograph,
   which are measured independently on the same detector,
-  are correlated (:numref:`tableCorrectionCorrelation`);
+  are correlated (:numref:`tableCorrectionCorrelation`),
+  over the whole detector, within 150 pix of the edges of the CCDs in x, and in the interior;
 * the b corrections, measured on different detectors, are not correlated with r or m.
+
+**Right CCD.**
+Similarly, the right-CCD affine transforms of the r and m arms of the same spectrograph
+should agree, since they share their CCDs.
+Over the right CCD, they differ by at most 0.16 pix in x and 0.28 pix in y
+(:doc:`model`).
 
 
 imagePsf
@@ -116,49 +121,29 @@ For every camera:
 Peak-to-centroid bias
 ---------------------
 
-**Algorithm** (``tests/test_centroidBias.py``):
+The bias can be measured directly on the arc lines of a sparse ("shaka") arc,
+as the ``SdssCentroid`` position minus the flux-weighted first moment of each line,
+averaged in bins over the detector (:numref:`figCentroidBiasData`).
+It should have a size and pattern over the detector comparable to that calculated from the imagePsf.
 
-* a Gaussian PSF has no bias at integer positions,
-  and less than 0.02 pix at sub-pixel positions;
-* an asymmetric kernel moves the bias towards the asymmetry,
-  by more than 0.05 pix but less than the kernel's first moment;
-* the result doesn't depend on a large offset in the kernel.
-
-**Data.**
-The bias measured directly on arc lines
-(the ``SdssCentroid`` position minus the flux-weighted first moment;
-:numref:`figCentroidBiasData`)
-has a size and pattern over the detector comparable to that calculated from the imagePsf.
+The change in the bias for a psfMatch job can be mapped over the detector
+from the kernel and the reference imagePsf,
+along with the centroid shift and the peak shift (:numref:`figBiasChange`),
+using ``calculatePeakShifts`` as ``psfMatchCalibs`` does.
 
 
 psfMatch
 --------
 
-**Algorithm:**
+**Each job** (:ref:`the checks in psfMatchCalibs <psfMatchCalibsChecks>`).
+These are reported in the ``psfMatchCalibs`` log;
+the thresholds are guidance for review, and are not applied by the code:
 
-* **Fiber-comb aliasing:**
-  on a synthetic comb (with broken, engineering and missing fibers and a chip gap),
-  the ratio of the best alias to the true offset is above 0.9 without the edge weights,
-  and below 0.65 with them (:doc:`psfMatch`).
-* **Kernel first moment:**
-  on sky exposures with contemporaneous arcs,
-  the kernel's x first moment is consistent with the shift measured at the fiber pitch
-  when the kernel is fit without PCA.
-* **Line-ratio scaling:**
-  on a pair of sky exposures,
-  scaling the lines reduces the variation of the kernel sum across the detector
-  from 14% to about 1%.
-* **Warping:**
-  Lanczos resampling changes the second moment of a Gaussian with sigma of 1 pix or more
-  by less than 0.1%.
-
-**Each job** (:ref:`the checks in psfMatchCalibs <psfMatchCalibsChecks>`):
-
-* the kernel sum is about 0.7--1.5 (values outside 0.3--3 are flagged);
+* the kernel sum is about 0.7--1.5 (values outside 0.3--3 are suspect);
 * the kernel shift (after the warp) is well within the half-width of the kernel;
 * the new detectorMap reproduces the predicted peak shifts
   to within the floor set by the difference between the target and reference calib detectorMaps
-  (an excess of more than 0.02 pix in quadrature is flagged);
+  (an excess of more than 0.02 pix in quadrature is worth investigating);
 * the lines and traces measured on the target about the new detectorMap
   have a median offset within 0.1 pix, and a small soften
   (:numref:`figPsfMatchTarget`);
@@ -166,12 +151,14 @@ psfMatch
   is similar to that of the detectorMap fit;
 * every job has outputs for all four spectrographs.
 
-.. PP: What part of the code flags kernel sums outside 0.3--3?
-
-We plotted the kernel shifts against epoch for each camera (:numref:`figPsfMatchShifts`),
+**Over the run.**
+From the ``psfMatchCalibs_log`` of every job,
+we plotted the kernel shift (the median and the rms over the detector)
+against epoch for each camera (:numref:`figPsfMatchShifts`),
 looking for jumps that don't correspond to hexapod moves,
-and for disagreement between spectrographs.
-Flagged jobs are listed in :doc:`run26`;
+and for disagreement between spectrographs;
+and the soften of the target check for each camera and epoch (:numref:`figPsfMatchTarget`).
+Jobs that failed these checks are listed in :doc:`run26`;
 not all of them have been investigated.
 
 
@@ -181,8 +168,8 @@ Certification and calib lookup
 A camera without a calib certified in our collection
 quietly falls back to the production calibs.
 So before reducing, we checked that
-the ``detectorMap_calib`` and ``fiberProfiles``
-(and now the ``imagePsf``) found for every (visit, camera) to be reduced
+the ``detectorMap_calib``, ``fiberProfiles`` and ``imagePsf``
+found for every (visit, camera) to be reduced
 come from the psfMatch job planned for that visit's epoch.
 This check must be clean before reducing.
 

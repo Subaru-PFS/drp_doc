@@ -48,10 +48,9 @@ Conventions
   Wavelengths are in nm.
   Where it helps, spectral (y) quantities are also given as velocities,
   using the approximate scales at the center of each arm:
-  b 42.9 km/s per pix, r 31.6 km/s per pix,
-  m about 16 km/s per pix, and n about 21 km/s per pix.
-
-.. PP: Why "about" for m and n but not b and r?
+  b 39 km/s per pix, r 32 km/s per pix,
+  m 18 km/s per pix and n 22 km/s per pix
+  (from the dispersion at the center of the Run 30 detectorMaps).
 
 * x is the spatial dimension (across the fibers) and y is the spectral dimension.
 * We report fit quality mostly as a "soften" value:

@@ -44,6 +44,11 @@ latex_elements = {
     'preamble': r'''
 \titleformat{\chapter}[display]
   {\normalfont\sffamily\huge\bfseries}{\chaptertitlename\ \thechapter}{16pt}{\Huge}
+% Ragged-right table columns: the default (justified) stretches short headings across the column
+\makeatletter
+\newcolumntype{\X}[2]{>{\raggedright\arraybackslash}p{\dimexpr
+      (\linewidth-\spx@arrayrulewidth)*#1/#2-\tw@\tabcolsep-\spx@arrayrulewidth\relax}}
+\makeatother
 ''',
     # Disable extra pages: https://stackoverflow.com/a/5741112/834250
     'extraclassoptions': 'openany,oneside'

@@ -32,12 +32,12 @@ The peaks move by the centroid shift plus the *change* in the peak-to-centroid b
 
 where :math:`P` is the PSF at the reference focus (from :doc:`fitImagePsf`),
 :math:`K` is the PSF-matching kernel,
-and :math:`\mathbf{b}` is the peak-to-centroid bias (peak minus centroid).
+and :math:`\mathbf{b}(P)` is the peak-to-centroid bias (peak minus centroid)
+of a PSF :math:`P`:
+it is a function of the PSF (its shape, especially its asymmetry),
+so it varies over the detector as the PSF does.
 Even if the PSF changes only a little,
-the change in its asymmetry shifts the peaks relative to the centroids,
-and this shift varies over the detector with the PSF.
-
-.. PP: Point out that b is a function of the PSF.
+the change in its asymmetry shifts the peaks relative to the centroids.
 
 :numref:`figBiasChange` shows the size of the effect for r1
 (SM1 had the largest changes in Run 26),
@@ -57,6 +57,17 @@ The same figure shows the problem described in :doc:`focus`:
 within this single epoch, the peak shift in x varies over the detector by 0.40 pix rms,
 and not linearly.
 
+The bias can also be measured directly from the arc lines,
+as the difference between the position measured by ``SdssCentroid``
+and the flux-weighted first moment of each line
+(:numref:`figCentroidBiasData`).
+This requires a sparse ("shaka") Ne arc:
+the unlit fibers allow the first moment to be measured
+without contamination from the neighboring fibers,
+which isn't normally possible.
+The measured bias has a size and pattern over the detector comparable to
+that calculated from the imagePsf.
+
 .. _figBiasChange:
 
 .. figure:: figures/biasChange_r1.png
@@ -69,11 +80,9 @@ and not linearly.
    the change in the peak-to-centroid bias (center),
    and their sum, the peak shift (right),
    in x (top) and y (bottom).
+   The three panels in each row share a color scale.
    The kernel is measured after warping the target with its production detectorMap,
    so these are the changes since the production detectorMap was made.
-   Made with ``scripts/plotBiasChange.py``.
-
-.. PP: The problem with this figure is that most of the information is buried in the colorbar scale, which varies from panel to panel: it's not obvious from a quick look at the figure that the left panel is different from the right panel.
 
 .. _figCentroidBiasData:
 
@@ -82,13 +91,10 @@ and not linearly.
 
    Difference between the position measured by ``SdssCentroid`` and the flux-weighted
    first moment of each arc line (over the line's footprint),
-   averaged in bins, for r1 (visit 149263, Ne).
+   averaged in bins, for r1 (visit 149263, a shaka Ne arc).
    Gray bins have fewer than 20 lines.
    The first moment of an individual line is noisy,
    so only the averages are meaningful.
-
-.. PP: Where is this figure referenced in the text?
-.. PP: Point out that this is a "shaka Neon": the unilluminated fibers allow us to measure the first moment without contamination from neighboring fibers (it's not normally possible otherwise).
 
 calculatePeakToCentroidBias
 ---------------------------
@@ -126,13 +132,6 @@ passing the configuration of its ``centroidLines`` subtask
 (footprint size, centroid control, peak search and smoothing width),
 so that the calculation matches how the lines are measured.
 
-Tests (``tests/test_centroidBias.py``) check that:
-a Gaussian PSF has zero bias at integer positions
-(and less than 0.02 pix at sub-pixel positions);
-an asymmetric kernel (a core plus an offset wing) moves the bias
-towards the asymmetry, by more than 0.05 pix but less than the kernel's first moment;
-and the result doesn't depend on a large offset in the kernel.
-
 
 Correcting the traces
 ---------------------
@@ -151,7 +150,7 @@ This neglects the slope of the trace,
 the variation of the PSF over its own height,
 and the light of neighboring fibers.
 
-``TracePeakCorrection`` calculates the correction on a grid
+The correction is calculated on a grid
 of 30 fibers × 20 rows (``psfNumFibers``, ``psfNumRows`` in ``CentroidTracesConfig``),
 averaging the line peak over 4 sub-pixel phases in y (``psfNumPhases``),
 and interpolates it (cubic spline in row, linear in fiberId).
@@ -160,5 +159,6 @@ rows beyond those covered by the PSF model's candidates (``psfRestrictRows``),
 and points where the core of the model has pixels more negative than 2% of its peak
 (``psfMaxCoreNegativity``; e.g., at the top of m1,
 where the line-peak estimate would otherwise jump by up to 0.5 pix).
-
-.. PP: What is TracePeakCorrection? This is the first mention. The capitalization makes it look like a class, but it calculates something so it's not?
+The grid and its interpolation are held in a ``TracePeakCorrection`` object,
+which is constructed by ``CentroidTracesTask`` from the PSF and detectorMap
+and evaluated at each trace point.
