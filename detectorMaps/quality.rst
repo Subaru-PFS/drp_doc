@@ -31,10 +31,9 @@ y includes only the arc lines.
    The rms values include the measurement noise;
    the soften values exclude it (see :doc:`introduction`).
    The y soften is also converted to a velocity.
-   "Points" is the number of measurements (lines and traces) in the final fit;
-   nearly all are traces (for r1, 22.38 million traces and 0.18 million lines).
+   "Traces" and "Lines" are the numbers of trace points and arc lines in the final fit.
    :header-rows: 1
-   :widths: 12 12 12 12 12 15 12
+   :widths: 10 11 11 11 11 13 12 12
 
    * - Camera
      - x rms (pix)
@@ -42,119 +41,136 @@ y includes only the arc lines.
      - x soften (pix)
      - y soften (pix)
      - y soften (km/s)
-     - Points (millions)
+     - Traces (millions)
+     - Lines (thousands)
    * - b1
      - 0.016
      - 0.020
      - 0.000
      - 0.021
      - 0.83
-     - 20.9
+     - 20.85
+     - 71
    * - b2
      - 0.019
      - 0.022
      - 0.000
      - 0.025
      - 0.98
-     - 20.5
+     - 20.42
+     - 77
    * - b3
      - 0.017
      - 0.018
      - 0.000
      - 0.017
      - 0.67
-     - 21.0
+     - 20.89
+     - 75
    * - b4
      - 0.018
      - 0.020
      - 0.000
      - 0.021
      - 0.83
-     - 20.7
+     - 20.62
+     - 71
    * - r1
      - 0.012
      - 0.016
      - 0.000
      - 0.015
      - 0.48
-     - 22.6
+     - 22.38
+     - 182
    * - r2
      - 0.012
      - 0.015
      - 0.000
      - 0.012
      - 0.39
-     - 22.9
+     - 22.73
+     - 182
    * - r3
      - 0.012
      - 0.014
      - 0.000
      - 0.010
      - 0.32
-     - 22.9
+     - 22.69
+     - 167
    * - r4
      - 0.012
      - 0.016
      - 0.000
      - 0.015
      - 0.48
-     - 22.4
+     - 22.21
+     - 179
    * - m1
      - 0.024
      - 0.020
      - 0.003
      - 0.016
      - 0.28
-     - 7.5
+     - 7.41
+     - 111
    * - m2
      - 0.022
      - 0.023
      - 0.000
      - 0.020
      - 0.35
-     - 7.5
+     - 7.43
+     - 106
    * - m3
      - 0.022
      - 0.022
      - 0.000
      - 0.019
      - 0.34
-     - 7.7
+     - 7.59
+     - 105
    * - m4
      - 0.026
      - 0.024
      - 0.007
      - 0.018
      - 0.32
-     - 7.6
+     - 7.46
+     - 112
    * - n1
      - 0.013
      - 0.026
      - 0.005
      - 0.041
      - 0.91
-     - 21.5
+     - 21.40
+     - 96
    * - n2
      - 0.014
      - 0.023
      - 0.004
      - 0.036
      - 0.80
-     - 22.6
+     - 22.50
+     - 94
    * - n3
      - 0.018
      - 0.021
      - 0.010
      - 0.028
      - 0.62
-     - 21.6
+     - 21.48
+     - 83
    * - n4
      - 0.016
      - 0.022
      - 0.010
      - 0.040
      - 0.89
-     - 21.9
+     - 21.78
+     - 93
 
 The main points are:
 
@@ -195,7 +211,8 @@ so the fit is not overfitting.
 **Offset between lines and traces.**
 The large-scale x structure in r and m is an offset between the arc lines and the traces,
 not an error in the model.
-The traces outnumber the lines by about 100 to 1, so the fit follows the traces:
+The traces outnumber the lines by about 120 to 1 in r1 (and 70--300 to 1 in the other cameras),
+so the fit follows the traces:
 for r1 (:numref:`figTraceResiduals`), the binned trace residuals are flat (0.003 pix rms),
 while the arc lines show a gradient across the detector
 (0.010 pix rms, with extremes of about ±0.03 pix in the corners).

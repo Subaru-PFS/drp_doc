@@ -229,7 +229,7 @@ while ``CentroidTracesTask`` measures the peak of a single row of a continuum,
 which is the PSF summed over y.
 Where the PSF's asymmetry in x varies with y, these differ,
 by an amount that varies over the detector with the PSF.
-Because the traces outnumber the lines by about 100 to 1,
+Because the traces outnumber the lines by about 70--300 to 1 (:numref:`tableDetectorMapFits`),
 the fit follows the traces,
 and the lines are left with large-scale x residuals of a few hundredths of a pixel
 (:numref:`figResidualsDx`; see :ref:`the offset between lines and traces <lineTraceOffset>`).
