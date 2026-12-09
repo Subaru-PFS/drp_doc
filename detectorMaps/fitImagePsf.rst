@@ -164,7 +164,7 @@ which was taken before the Run 30 fiberProfiles sequences,
 while the shaka arcs were taken after them.
 Combining them relies on the hexapod moves being repeatable,
 which we believe they are in Run 30
-(the hexapod was fixed after Run 29; see :doc:`focus`).
+(the hexapod was fixed before Run 29; see :doc:`focus`).
 
 The fitted PSF size (the determinant radius, at the average position)
 is 1.20--1.24 pix for b, 1.23--1.26 pix for r, 1.23--1.25 pix for m

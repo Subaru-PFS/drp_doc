@@ -12,7 +12,7 @@ and occasionally at other times.
 Before Run 29, a bug in how we were using the hexapod meant that
 it didn't return to (near) its original position after a move,
 so the focus changed.
-This was fixed after Run 29:
+This was fixed before Run 29:
 the hexapod now returns to its original position after moves,
 and the focus is stable.
 The header keyword ``W_SHEXDT`` records the MJD of the last hexapod move:
