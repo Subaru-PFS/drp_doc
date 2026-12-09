@@ -35,6 +35,9 @@ Setup
 
 **Epochs.**
 Run 26 was split into 24 epochs at hexapod moves (from ``W_SHEXDT``) and at local noon.
+This was overkill: measurements of the focus for each visit (:numref:`figFocusRun26`) show
+that about half of the epochs have no change in focus from their neighbors
+(see :doc:`psfMatchCalibs` for choosing epochs).
 16 epochs had a suitable sky target;
 the others borrow the calibrations of the nearest epoch.
 The engineering night of 2026-01-08 (visits 136366..136727,

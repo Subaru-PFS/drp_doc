@@ -14,9 +14,10 @@ Inputs
 
 Before running anything, we checked the selection of exposures:
 
-* **Epochs.** Every selected exposure has ``W_SHEXDT`` in its raw header,
-  and the epochs it defines (:doc:`psfMatchCalibs`)
-  agree with what we know of the hexapod moves in the run.
+* **Epochs.** The epochs (:doc:`psfMatchCalibs`) follow the identified changes of focus in the run.
+  Where they are based on hexapod moves instead,
+  every selected exposure has ``W_SHEXDT`` in its raw header,
+  and the epochs agree with what we know of the hexapod moves in the run.
 * **Selection.** The quartz and twilight exposures selected are those expected,
   and no open-use science exposure was dropped as engineering.
 

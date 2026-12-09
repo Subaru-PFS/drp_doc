@@ -162,9 +162,15 @@ so for m we used a science exposure (150780, 450 s).
 The calibrations apply to all exposures taken at the same focus as the target,
 so the target should be chosen to represent a period with constant focus (an "epoch"):
 
-* Epochs are bounded by hexapod moves (changes of ``W_SHEXDT`` in the raw headers;
-  moves within an hour of each other in different spectrographs count as one)
-  and by local noon.
+* Epochs should be chosen on the basis of identified changes of focus through the run
+  (e.g., from a measurement of the focus for each visit).
+  When no other information exists,
+  the time of the last hexapod move (``W_SHEXDT`` in the raw headers) is a helpful guide.
+  For Run 26, epochs were bounded by hexapod moves
+  (moves within an hour of each other in different spectrographs counting as one)
+  and by local noon;
+  measurements of the focus for each visit (:numref:`figFocusRun26`) show that this was overkill,
+  as some neighboring epochs have no change in focus.
 * Each epoch gets one target for r and one for m, where it has sky exposures in that arm.
   Candidates are sky exposures (science type, no lamps) with exposure time of at least 100 s,
   excluding engineering exposures (e.g., focus sweeps and raster scans)
@@ -178,6 +184,31 @@ so the target should be chosen to represent a period with constant focus (an "ep
   that has one.
   Assigning to the nearest neighbor keeps each set of calibrations' validity contiguous
   and prevents overlapping validity ranges.
+
+:numref:`figFocusRun26` shows the slit focus of each spectrograph through Run 26,
+measured for every exposure from the change in the spatial scale (magnification) of the spectrum,
+calibrated with a through-focus sequence of Ne arcs from Run 31.
+The focus is constant between hexapod moves (scatter of at most 0.0013 mm within an epoch),
+and changes in steps.
+But not every move changed the focus:
+e04--e11 have the same focus to within about 0.003 mm in all four spectrographs,
+as do e13--e14, e16--e17, e18--e20 and e22--e23,
+so about half of the 24 epochs could have been merged with their neighbors.
+
+.. _figFocusRun26:
+
+.. figure:: figures/focusRun26.png
+   :width: 85%
+
+   Slit focus offset against time for each spectrograph in Run 26,
+   from the b (blue) and r (orange) arms,
+   relative to the nominal focus of the Run 31 through-focus calibration.
+   Each point is one exposure: dots are sky lines, open squares are quartz traces,
+   and stars are Ne arcs.
+   The grey vertical lines are the boundaries of the epochs used for Run 26
+   (hexapod moves and local noon), with the epoch numbers along the top.
+   The constant b--r offset in each spectrograph is an uncertainty in the absolute zero point of each camera;
+   the changes in focus agree between the arms to about 0.005 mm.
 
 Arcs with lines covering the whole detector would be preferred above all as targets
 (high signal-to-noise ratio, little continuum contamination, and little variability),
