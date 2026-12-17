@@ -7,8 +7,8 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = 'PFS 2D Pipeline: detectorMaps and Focus Changes'
-copyright = '2026, The PFS 2D Pipeline Team'
-author = 'The PFS 2D Pipeline Team'
+copyright = '2026, Paul Price and the PFS 2D Pipeline Team'
+author = 'Paul Price (PFS 2D Pipeline Team)'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

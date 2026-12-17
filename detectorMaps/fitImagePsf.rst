@@ -64,9 +64,10 @@ and the candidates from all the input exposures are combined into one list
 for a single Piff fit.
 We use Piff's defaults except:
 the stamp size (19 pix; it must match the candidate size, see below),
-the model size (13 pix, so that the model includes the wings,
+the model size (13 samples of 0.7 pix, i.e., 9.1 pix across,
+extending to ±4.5 pix from the center, so that the model includes the wings,
 which are about 1% of the peak at 4--5 pix from the center),
-the sampling (0.7, since the core is undersampled),
+the sampling (0.7 pix, since the core is undersampled),
 the maximum number of candidates (1000, rather than 300),
 and the minimum unmasked fraction of a stamp (0.3, rather than 0.5).
 The arc lines are concentrated in a few rows,
@@ -76,6 +77,29 @@ rather than at random,
 so the model is constrained over the whole detector.
 Piff's spatial variation is second order.
 Piff requires a WCS, so a dummy WCS (1 arcsec per pix) is attached.
+
+**Outlier rejection** (``doRejectOutliers``).
+After the fit, candidates that the model doesn't fit are rejected, and the model refit.
+Piff has its own outlier rejection,
+but it caps the weights at its ``maxSNR``,
+which hides the worst outliers:
+very bright lines (e.g., saturated or non-linear) that are badly fit but carry the maximum weight.
+So we compute the reduced :math:`\chi^2` of each candidate with its full variance
+(excluding the ``outlierMaskPlanes``),
+fitting the center of the model to the candidate first
+(two iterations of a linear fit with the derivatives of the model, limited to 1 pix),
+so that the difference between the peak and the centroid doesn't inflate the :math:`\chi^2`.
+Candidates with a reduced :math:`\chi^2` more than ``outlierFactor`` (10) times the median are rejected
+(at most the worst ``outlierMaxFraction``, 20%, at a time),
+for up to ``outlierMaxIter`` (3) iterations.
+In the 8 December fits, this rejected 3--140 candidates per camera, most of them in b.
+
+**Candidates table.**
+The fit writes its candidates as ``imagePsfCandidates`` (a table),
+with the visit, fiberId, wavelength and position of each,
+and flags for whether it was reserved, selected (within the maximum number), used and rejected as an outlier.
+The QA task reads it (``doUseFitCandidates``),
+so its "used" and "reserved" sets are the fit's.
 
 
 Dense arcs in the blue and NIR arms
@@ -164,14 +188,17 @@ which was taken before the Run 30 fiberProfiles sequences,
 while the shaka arcs were taken after them.
 Combining them relies on the hexapod moves being repeatable,
 which we believe they are in Run 30
-(the hexapod was fixed before Run 29; see :doc:`focus`).
+(the hexapod was fixed before Run 29; see :doc:`focus`),
+but haven't checked;
+the per-exposure focus measurement (PIPE2D-2064) could check it directly.
 
 The fitted PSF size (the determinant radius, at the average position)
 is 1.20--1.24 pix for b, 1.23--1.26 pix for r, 1.23--1.25 pix for m
-and 1.22--1.26 pix for n,
-from 3300--6200 candidates per camera
-(these numbers are from the fit made before the changes to the stamp and model sizes
+and 1.22--1.26 pix for n
+(these sizes are from the fit made before the changes to the stamp and model sizes
 and to the selection and masking of candidates).
+In the current fits (8 December), each camera has 860--997 candidates available
+after selection (within the maximum of 1000), of which 436--792 are used.
 
 
 Quality assessment
@@ -195,7 +222,8 @@ so that the fit and the QA reserve the same lines.
 The default reserve fraction is zero:
 set ``reserve.fraction`` to the same value in both tasks to get held-out candidates.
 
-The QA task uses the same selection and masking of candidates as the fit.
+The QA task uses the candidates of the fit (above),
+with the same masking.
 In the stacked residual,
 pixels that are masked in most of the stamps (e.g., where the neighboring fibers are masked)
 are shown in gray (``minStackFraction``),
@@ -222,7 +250,10 @@ With pipetask (for the Run 30 exposures above; see :doc:`running`)::
         -p '$DRP_STELLA_DIR/pipelines/fitImagePsf.yaml' \
         -i u/price/pipe2d-1823/20261116-calibs30,PFS/defaults \
         -o u/price/pipe2d-1823/20261116-imagePsf \
-        -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313) AND arm = 'n')" \
+        -d "(visit IN (149263, 148322) AND arm = 'b')
+            OR (visit IN (149263) AND arm = 'r')
+            OR (visit IN (149881) AND arm = 'm')
+            OR (visit IN (149263, 148313) AND arm = 'n')" \
         -j 50
 
 The PSF is written as ``imagePsf_candidate``,

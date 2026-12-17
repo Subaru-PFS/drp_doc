@@ -75,31 +75,44 @@ each of which can carry its own distortions:
 Each layer has its own job,
 and the layered structure matters for how the detectorMap is updated:
 
-.. list-table:: Where each part of the detectorMap is measured.
+.. list-table:: Where each part of the detectorMap is measured, and what happens to it
+   in the per-exposure adjustment (``AdjustDetectorMapTask``)
+   and in the propagation through a change in focus (``PsfMatchCalibsTask``).
    :header-rows: 1
-   :widths: 20 30 50
+   :widths: 12 20 32 18 18
 
    * - Layer
      - Component
      - Measured by
+     - Adjustment
+     - psfMatchCalibs
    * - Slit
      - Per-fiber offsets
      - ``FitDetectorMapTask`` (``doSlitOffsets``), from the per-fiber residuals
        after removing the fitted optics distortion
+     - Kept
+     - Kept
    * - Slit
      - Distortion
-     - ``AdjustDetectorMapTask``, for each exposure (order 0: a constant shift);
-       replaced, not accumulated
+     - ``AdjustDetectorMapTask``, for each exposure (order 0: a constant shift)
+     - Replaced
+     - Kept (the input has none)
    * - Optics
      - Distortion
      - ``FitDetectorMapTask`` (order 7);
        plus ``PsfMatchCalibsTask`` (order 3) for a change in focus
+     - Kept
+     - Order-3 distortion added
    * - Detector
      - Right CCD affine transform
      - ``FitDetectorMapTask`` (via ``MosaicPolynomialDistortion``)
+     - Kept
+     - Kept
    * - Detector
      - Distortion (``BSplineDistortion``)
      - ``FitDetectorMapTask`` (``doDetectorCorrection``), from quartz traces
+     - Kept
+     - Kept
 
 Because ``AdjustDetectorMapTask`` replaces only the slit distortion,
 the per-exposure adjustment preserves everything else,
@@ -148,25 +161,36 @@ More data should not make a fit worse,
 so this indicated a problem with the model or the fitting.
 The fixes are listed below, roughly in order of importance.
 
-**Traces don't constrain the y distortion.**
-The distortion fit used to model the x position of a trace point as
-:math:`x - x_0 = \delta x - (dx/dy)\,\delta y`,
-using the slope of the trace to constrain the y distortion :math:`\delta y`
-from the x positions of the traces.
-But a continuum source has no spectral features,
-so a shift in y doesn't change the measured x position of a trace at a given row;
-and in any case the coupling through the slope (at most about 0.016) is weak.
-Worse, x and y were fit together in a single matrix,
-so the eigenvalue threshold used to solve it was set by the x measurements,
+**x and y are fit separately.**
+x and y were fit together in a single matrix,
+so the eigenvalue threshold used to solve it
+(relative to the sum of the eigenvalues)
+was set by the x measurements,
 which are dominated by the traces:
 with about 21 million traces, 17 of the 39 y modes were truncated, ruining the y fit.
-Now x and y are fit separately, without the slope term.
+The traces were coupled to the y distortion :math:`\delta y`
+through the slope of the trace
+(modeling the x position of a trace point as :math:`x - x_0 = \delta x - (dx/dy)\,\delta y`),
+but that coupling is weak (the slope is at most about 0.016),
+and is better handled exactly (see the next item).
+Now x and y are fit separately, without the slope term,
+so the y threshold is set by the arc lines alone.
+The y fit can still be close to the threshold:
+from the lines used in the 8 Dec fits,
+the smallest y eigenvalue is 0.5--0.8 of the threshold in b1--b3
+(so the weakest mode is truncated)
+and 1.3--2.7 times it in r1, r3, m1 and n3
+(from a reconstruction of the matrix by the PIPE2D-1823 review).
+The solver now logs a warning when it truncates,
+and ``minNumWavelengths`` counts only the arc lines
+(the traces have a wavelength for each row).
 
 **Traces are evaluated at their wavelength.**
 The fitted distortion moves a trace along itself (in y) as well as across it (in x).
 Each trace point is now evaluated at its wavelength (rather than its row),
 which is updated from the previous iteration of the fit
-(``traceIterations``, default 2).
+(``traceIterations``, default 2 for the fit;
+the per-exposure adjustment uses 1, since its order-0 distortion doesn't change the trace residuals).
 This is exact, rather than a first-order approximation through the slope.
 The error it removes is the trace slope times the y distortion,
 so it matters most where the base detectorMap is furthest off in y:
@@ -205,6 +229,9 @@ for example, HgI 404.771 nm was lost because of the 70 times fainter ArI 404.556
 leaving the bottom ~430 rows of b1 without arc lines.
 
 **Consistent centroiding.**
+This changes every line and trace centroid in production,
+along with their errors and the PSF fluxes of the lines,
+not just those used in the detectorMap fit.
 The line and trace centroiders both smooth with a Gaussian before measuring,
 but used different widths (FWHM 1.5 and 2.0 pix),
 both about half the real PSF width,
@@ -220,9 +247,72 @@ In simulations with a realistic PSF,
 this makes the sub-pixel-phase bias of the two centroiders the same (±0.004 pix),
 and reduces the line-to-trace scatter from 0.0057 to 0.0023 pix.
 
+**Traces corrected to the frame of the line peaks.**
+The trace centroids are corrected to the frame of the line peaks using the imagePsf,
+which changes the meaning of x in the detectorMap
+(see :ref:`traceCorrection` below).
+
+
+**Right CCD.**
+The ``MosaicPolynomialDistortion`` and the ``DetectorModel``
+normalize positions differently, and apply the right-CCD affine transform
+at different points (before and after the distortion).
+Both are now accounted for:
+they had caused offsets of about 0.17 and 0.035 pix in y for the right CCD of b1.
+The r and m arms of each spectrograph share their CCDs,
+so their right-CCD transforms, fit independently, should be the same.
+They are similar
+(the transforms vary over the CCD by up to about 3 pix in x and 4 pix in y,
+and differ by 1--11 pix between b and r, which use different CCDs),
+but over the right CCD the r and m transforms differ by up to 0.16 pix in x
+and 0.28 pix in y (in r3; at most 0.10 pix in y for the others),
+which is much more than our goal.
+We haven't determined the cause:
+it may be the different line lists and illumination of the two arms
+(m uses its own exposures),
+since the transform is degenerate with the low orders of the optics distortion.
+
+**Per-exposure adjustment.**
+``AdjustDetectorMapTask`` now fits a constant offset (order 0) by default.
+Higher orders aren't safe in the b arm:
+the few sky lines there cover only the red end of the arm,
+so the wavelength scale would be extrapolated over the blue end.
+When the focus changes, a low-order polynomial isn't enough anyway
+(see :doc:`focus`).
+But order 0 can't follow a real change in scale:
+on one Run 31 night, order 1 gives a lower sky-line y soften (by 0.003 pix) in every b and n camera-visit
+(no difference in r, and 0.003 pix higher in m),
+and on Run 30 quartz exposures the trace x scatter about the adjusted map is 0.074 (r) and 0.082 pix (m)
+at order 0, against 0.056 and 0.059 at order 1,
+following the stretch measured in PIPE2D-2064.
+The choice of order is being revisited in PIPE2D-2075.
+The adjustment also uses ``soften`` = 0.01 pix and ``doRejectBadLines``, as for the fit,
+and its exclusion zone uses the measured fluxes of the lines,
+so that a bright line isn't excluded because of a much fainter neighbor
+(as for the line lists, above).
+
+**Other fixes** include:
+a fiber pitch that could be negative
+(putting the preslit coordinates outside the range of the distortion fit);
+slit offsets copied from a calib with a different sign convention;
+using traces when measuring slit offsets;
+reserving the same lines in every iteration of the fit;
+outlier rejection of the reserved lines when computing their statistics
+(the statistics without rejection are also recorded, as ``reservedAll*``);
+and the fallback outlier rejection when traces dominate.
+
+
 .. _traceCorrection:
 
-**Traces corrected to the frame of the line peaks.**
+Traces corrected to the frame of the line peaks
+-----------------------------------------------
+
+This changes what the x of the detectorMap means:
+it was the trace peak, and is now the peak of the 2D image of a line.
+Anything built on the detectorMap's x must use the same convention;
+in particular, the fiberProfiles are measured relative to the traces of the detectorMap,
+so they should be made with a detectorMap fit with the correction.
+
 Even with the same smoothing, the line and trace centroiders measure different things.
 ``CentroidLinesTask`` measures the peak of the 2D image of a line,
 while ``CentroidTracesTask`` measures the peak of a single row of a continuum,
@@ -250,35 +340,14 @@ from 0.010 to 0.0075 pix.
 The correction is used wherever traces are measured:
 in the detectorMap fit, the per-exposure adjustment (``reduceExposure``)
 and ``psfMatchCalibs``.
-If no imagePsf is available, the traces are not corrected,
-with a warning in the log.
-
-**Right CCD.**
-The ``MosaicPolynomialDistortion`` and the ``DetectorModel``
-normalize positions differently, and apply the right-CCD affine transform
-at different points (before and after the distortion).
-Both are now accounted for:
-they had caused offsets of about 0.17 and 0.035 pix in y for the right CCD of b1.
-The r and m arms of each spectrograph share their CCDs,
-and their right-CCD transforms, fit independently, agree:
-over the right CCD, the r and m transforms differ by at most 0.16 pix in x
-and 0.28 pix in y (in r3; at most 0.10 pix in y for the others),
-while the transforms themselves vary over the CCD by up to about 3 pix in x and 4 pix in y,
-and differ by 1--11 pix between b and r (which use different CCDs).
-
-**Per-exposure adjustment.**
-``AdjustDetectorMapTask`` now fits a constant offset (order 0) by default.
-When the focus doesn't change, the system is very stable,
-so higher-order terms only add noise;
-and when it does change, a low-order polynomial isn't enough anyway
-(see :doc:`focus`).
-
-**Other fixes** include:
-a fiber pitch that could be negative
-(putting the preslit coordinates outside the range of the distortion fit);
-using traces when measuring slit offsets;
-outlier rejection of the reserved lines when computing their statistics;
-and the fallback outlier rejection when traces dominate.
+If no imagePsf is available (or the correction fails), the traces are not corrected,
+with a warning in the log;
+whether they were corrected is recorded in the task metadata
+(``centroidTraces`` ``psfCorrected``).
+The correction neglects the slope of the trace,
+the variation of the PSF over the height of the trace,
+and the light of neighboring fibers;
+none of these has been quantified.
 
 
 .. _detectorCorrection:
@@ -293,14 +362,17 @@ with separate splines for regions in x
 so that the correction can be discontinuous at the chip gap.
 It is fit by ``FitDetectorCorrectionTask`` (``fitDetectorCorrection.py``):
 
-* The x residuals of the traces (after the detectorMap fit) are used,
-  after subtracting the median residual of each fiber
-  (which is degenerate with the slit offsets).
-  Residuals larger than 0.3 pix are ignored.
+* The x residuals of all the good traces (after the detectorMap fit) are used,
+  not only those that survived the outlier rejection of the fit:
+  that rejection is against the model without the correction,
+  so it preferentially removes the traces that the correction is meant to fix.
+  The median residual of each fiber is subtracted
+  (which is degenerate with the slit offsets),
+  and residuals larger than 0.3 pix are ignored.
 * The residuals are averaged in 16 × 16 pix bins
   (requiring at least 5 measurements in a bin).
-* Knots are spaced every 64 pix in the interior,
-  and every 32 pix within 150 pix of the edges of the detector and the chip gap,
+* Knots are spaced about every 64 pix in the interior,
+  and about every 32 pix within 150 pix of the edges of the detector and the chip gap,
   where the epoxy bumps are.
 * The spline is fit by sparse least squares,
   with penalties on the second differences of the coefficients (``smoothing``)
@@ -310,8 +382,10 @@ It is fit by ``FitDetectorCorrectionTask`` (``fitDetectorCorrection.py``):
   to keep large-scale gradients
   (which are degenerate with the distortion of the optics) out of the correction.
 
-The fit alternates between fitting the detectorMap and adding an increment to the correction
-(``detectorCorrectionIterations``).
+The detectorMap is fit, the correction is fit to its residuals,
+and the detectorMap is refit with the correction
+(``detectorCorrectionIterations``, default 1;
+more iterations add further increments to the correction).
 Only the x correction is fit;
 the y splines are currently empty,
 since only arc lines constrain y.
@@ -321,9 +395,16 @@ and would be difficult to separate from errors in the line lists.
 ``AdjustDetectorMapTask`` keeps the detector correction of its input detectorMap.
 
 On r1 (two quartzes and the Ar, Kr, Ne and Xe arcs),
-the correction reduces xSoften from 0.0040 pix to zero,
+the correction reduces xSoften from 0.0040 pix to zero
+(but see the caveat on soften in :doc:`introduction`),
 and the robust rms of reserved quartz traces from 0.0120 to 0.0108 pix in the interior
 and from 0.0374 to 0.0217 pix near the edges.
+The edges are still twice the interior,
+so the correction is incomplete on the larger bumps.
+The review found that, before the correction was fit to all the good traces,
+only 28% of the good traces were used in the final b1 fit
+where the correction is 0.08--0.12 pix (85% elsewhere);
+this has not yet been re-measured.
 The fit takes about three times longer,
 which is not expected to be a problem, since the detectorMap is fit only once per run.
 The corrections for all cameras are shown in :numref:`figDetectorCorrections`.

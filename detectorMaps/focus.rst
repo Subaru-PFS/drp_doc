@@ -14,11 +14,18 @@ it didn't return to (near) its original position after a move,
 so the focus changed.
 This was fixed before Run 29:
 the hexapod now returns to its original position after moves,
-and the focus is stable.
+and the focus is much more stable.
+It isn't perfectly stable:
+measuring the focus on every exposure (PIPE2D-2064) shows three changes of 0.012--0.019 mm
+within single nights in Runs 29 and 30.
 The header keyword ``W_SHEXDT`` records the MJD of the last hexapod move:
 two exposures with the same value were taken without a move in between.
-(Different values don't prove that the focus differs,
-since the hexapod may have been returned to the same position.)
+Different values don't prove that the focus differs,
+since the hexapod may have been returned to the same position;
+and the same value doesn't guarantee the same focus:
+PIPE2D-2064 found two changes without a hexapod move
+(SM1 on 8 January in Run 26, and SM1 on 18 July in Run 29).
+So ``W_SHEXDT`` is a guide, not a substitute for measuring the focus.
 
 A small change in focus has two effects on the data:
 
@@ -51,7 +58,10 @@ adjusting the detectorMap measured at the start of the run needed at least a sec
 polynomial to follow the changes in x.
 We needed to understand why the system was changing non-linearly.
 The PSF-matching kernels gave the answer:
-the changes follow from the change in the PSF.
+the changes follow from the change in focus.
+Most of the change in the line positions is a shift of the light
+(0.32 pix rms over the detector in the example of :numref:`figBiasChange`);
+the change in the PSF shape, through the peak-to-centroid bias, is a smaller part (0.04 pix rms).
 
 We don't have a detectorMap and fiberProfiles for every focus state
 (the focus changed about once per night),
@@ -124,11 +134,14 @@ This needs four pieces, described in the following pages:
    Change in the positions of the lines (peaks) between the production Run 26
    detectorMaps and each epoch of Run 26,
    as measured by ``psfMatchCalibs``
-   (the shift of the PSF-matching kernel after the warp; see :doc:`psfMatchCalibs`).
+   (the shift of the PSF-matching kernel after the warp, including the integer offset;
+   see :doc:`psfMatchCalibs`).
    Points are the median over the detector and error bars are the rms over the detector
    (not an uncertainty):
    the median is removed by the per-exposure adjustment, but the rms is not.
-   The b arm uses the kernel of the r arm, so its shifts are the same as for r.
+   The b panels are not independent measurements:
+   the b arm uses the kernel of the r arm, so its shifts are those of r by construction.
    The jump of about 2.3 pix in y for SM4 at e12, in every arm,
-   has not been investigated;
-   it may be an instrumental adjustment, or a change in the production detectorMaps.
+   coincides with a step of about 0.09 mm in the slit focus of SM4
+   at the same epoch boundary (:numref:`figFocusRun26`);
+   its cause beyond that hasn't been investigated.

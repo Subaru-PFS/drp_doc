@@ -102,8 +102,11 @@ For every camera:
 
 * the PSF size (the determinant radius at the average position)
   is about 1.2--1.26 pix, and consistent between the spectrographs of each arm;
-* the number of candidates is reasonable (3300--6200 per camera),
+* the number of candidates is reasonable
+  (in the 8 December fits, 860--997 selected and 436--792 used per camera),
   including the dense candidates from HgCd in b and Ar in n;
+* the number of candidates rejected as outliers is small
+  (3--140 per camera in the same fits, most in b);
 * saturated lines are not used as candidates
   (e.g., Ar 1047.3 nm in n is very bright).
 
@@ -137,16 +140,17 @@ psfMatch
 --------
 
 **Each job** (:ref:`the checks in psfMatchCalibs <psfMatchCalibsChecks>`).
-These are reported in the ``psfMatchCalibs`` log;
-the thresholds are guidance for review, and are not applied by the code:
+The code applies the checks:
+a job beyond a failure threshold fails,
+and one beyond a flag threshold is listed in the ``PSFMATCH_FLAGS`` header of its outputs
+(with a warning in the log).
+Look for any flags, and check by eye what the code doesn't:
 
-* the kernel sum is about 0.7--1.5 (values outside 0.3--3 are suspect);
-* the kernel shift (after the warp) is well within the half-width of the kernel;
 * the new detectorMap reproduces the predicted peak shifts
   to within the floor set by the difference between the target and reference calib detectorMaps
   (an excess of more than 0.02 pix in quadrature is worth investigating);
 * the lines and traces measured on the target about the new detectorMap
-  have a median offset within 0.1 pix, and a small soften
+  have a small soften
   (:numref:`figPsfMatchTarget`);
 * the soften of the adjustment of the reference detectorMap
   is similar to that of the detectorMap fit;

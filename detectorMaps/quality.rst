@@ -12,6 +12,9 @@ These fits were made before the trace centroids were corrected to the frame of t
 (:ref:`the trace correction <traceCorrection>`);
 the correction reduces the small (up to about 0.03 pix) large-scale x residuals
 of the arc lines described below (:ref:`the offset between lines and traces <lineTraceOffset>`).
+Fits made later with the correction (8 December) have statistics within about 10% of those below,
+and fits with the code at the head of the branch agree with those;
+updating this chapter with them is an open item (:doc:`openItems`).
 
 
 Fit statistics
@@ -25,10 +28,16 @@ y includes only the arc lines.
 .. _tableDetectorMapFits:
 
 .. list-table:: Fit statistics for the Run 30 detectorMaps.
-   The rms values include the measurement noise;
-   the soften values exclude it (see :doc:`introduction`).
+   The rms values are weighted by the inverse variance,
+   after the iterative clipping, and include the measurement noise
+   (the robust rms quoted in the text is larger: 0.031 pix in y for r1, against 0.016 here).
+   The soften values exclude the measurement noise;
+   because the errors are over-estimated, they are lower limits on the systematic error
+   (see :doc:`introduction`).
    The y soften is also converted to a velocity.
-   "Traces" and "Lines" are the numbers of trace points and arc lines in the final fit.
+   x combines the traces and the lines, and is dominated by the traces.
+   "Traces" and "Lines" are the numbers of trace points and arc lines remaining in the final fit,
+   after clipping (for b1, 79 thousand lines went into the fit, and 8 thousand more were reserved).
    :header-rows: 1
    :widths: 10 11 11 11 11 13 12 12
 
@@ -174,15 +183,24 @@ The main points are:
 * **x:** the soften is zero for all b and r cameras, and for m2 and m3;
   it is at most 0.007 pix for m1 and m4,
   and 0.004--0.010 pix for n.
+  A soften of zero doesn't mean there is no systematic error,
+  only that the errors are at least as large as the scatter:
+  the trace errors are over-estimated (:math:`\chi^2` per trace point of 0.5--0.7 in b and r),
+  so the trace scatter (0.011--0.019 pix) is the bound on the x systematic error.
+  The x statistics are those of the traces;
+  the lines alone have more structure (0.010 pix rms in r1; see below).
+  Since this fit, ``fitDetectorMap`` records the statistics of the lines and traces separately
+  (``finalLines*`` and ``finalTraces*`` in the task metadata).
 * **y:** the soften is 0.010--0.015 pix for r (0.3--0.5 km/s),
   0.016--0.020 pix for m (about 0.3 km/s),
   0.017--0.025 pix for b (0.7--1.0 km/s),
   and 0.028--0.041 pix for n (0.6--0.9 km/s).
 
-The y residuals in n are dominated by line-to-line offsets
-that are largely common to all four spectrographs
-(robust rms between lines of 0.033--0.037 pix, compared with 0.038--0.042 pix within lines),
-so they come from the reference wavelengths of the lines rather than the model.
+The y residuals in n include line-to-line offsets
+that are largely common to all four spectrographs,
+comparable to the scatter within lines
+(robust rms between lines of 0.033--0.037 pix, compared with 0.038--0.042 pix within lines);
+the common part comes from the reference wavelengths of the lines rather than the model.
 These appear as horizontal bands in :numref:`figResidualsDy`.
 
 :numref:`figResidualsDx` and :numref:`figResidualsDy` map the residuals of the arc lines
@@ -190,13 +208,23 @@ over the detector.
 The robust rms of the residuals is
 0.021--0.027 pix in x for b, r and m, and 0.036--0.040 pix for n;
 and in y, 0.026--0.031 pix for r and m, 0.040--0.044 pix for b, and 0.049--0.054 pix for n.
-The lines reserved from the fit have the same rms (to within 0.002 pix),
+The robust rms of the lines reserved from the fit is the same as that of the lines used (to within 0.002 pix),
 so the fit is not overfitting.
+But the reserved statistics reported by the fit are clipped as the used ones are,
+and the soften depends on the clip:
+about 2% of the lines and 0.5% of the trace points are clipped,
+and the y soften of all the reserved lines in r1, unclipped, is 0.19 pix (against 0.015).
+The fit now also reports the unclipped statistics of the reserved lines
+(``reservedAll*`` in the task metadata).
 
 * **x:** the b and n maps are mostly noise and row-to-row bands,
   except that n4 is offset by about -0.01 to -0.02 pix over most of the detector.
   r has a pattern of up to about ±0.03 pix from left to right, strongest in the corners,
   and m is offset by about +0.02 pix over most of the detector (less at the bottom left).
+  That is, the arc lines in m are displaced from the traces
+  by more than the accuracy we aim for (0.01 pix);
+  this is the offset between lines and traces (below),
+  and whether the trace correction removes it in m hasn't been checked.
 * **y:** b has strong per-line bands (up to about +0.03 pix) at the same rows in all four spectrographs,
   like those in n, which likely account for the larger y rms in b.
   r and m have row bands and some patches,
@@ -233,6 +261,9 @@ The fits, figures and tables in this document were made before this correction.
    Median x residual of the arc lines (used and reserved) about the fitted detectorMap,
    in 128 × 128 pix bins with at least 5 lines, for each camera.
    No overall offset has been removed.
+   The color scale (±0.03 pix) saturates over much of the m panels,
+   and the bins are too large to show the narrow (about 30 pix) features at the edges of the CCDs
+   that the detector correction addresses.
 
 .. _figResidualsDy:
 
@@ -242,6 +273,7 @@ The fits, figures and tables in this document were made before this correction.
    As for :numref:`figResidualsDx`, but for the y residual.
    The horizontal bands in n (and likely b) are per-line offsets common to all spectrographs:
    errors in the reference wavelengths.
+   The color scale saturates over much of the b and n panels.
 
 .. _figTraceResiduals:
 
@@ -273,17 +305,24 @@ and the reason that the knots are more closely spaced near the edges of the CCDs
 Other features include broad patches of ±0.03--0.05 pix in the interior, especially in b
 (in b2 they form a pattern of blocks,
 which may be the same feature as the grid pattern in the b2 quartz traces in Run 26;
-see :doc:`run26`),
+see :doc:`run26`;
+if so, the correction doesn't fully remove it,
+since the Run 26 residuals are after the correction),
 and, in n, a horizontal feature near the middle rows and ripples along the bottom edge.
 
 The r and m arms use the same detectors, with different dispersion optics,
 so their corrections should agree,
 even though they are fit to independent data.
-They do (:numref:`tableCorrectionCorrelation`):
-the r and m corrections of each spectrograph are correlated at 0.57--0.72 over the whole detector,
-and 0.71--0.88 near the edges of the CCDs,
-while the b corrections (from different detectors) are uncorrelated or only weakly correlated with either
-(at most 0.26 over the whole detector, for b2-m2).
+They agree near the edges of the CCDs, but only partly in the interior
+(:numref:`tableCorrectionCorrelation`):
+the r and m corrections of each spectrograph are correlated at 0.71--0.88 near the edges,
+but at only 0.33--0.54 in the interior,
+so half or more of the interior correction isn't common to r and m
+(it may be noise, or something other than the detector).
+The b corrections (from different detectors) are mostly uncorrelated with either,
+but not all:
+b2-m2 is correlated at 0.26--0.28 everywhere, and b2-r2 at -0.15 in the interior.
+We don't know why.
 
 .. _tableCorrectionCorrelation:
 

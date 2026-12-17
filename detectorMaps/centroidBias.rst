@@ -51,7 +51,12 @@ This is comparable to or larger than the accuracy we need,
 so ignoring the change in the bias would leave errors of a few hundredths
 to a tenth of a pixel.
 (The horizontal bands in the y bias change come from the sub-pixel phase of the grid rows:
-the peak estimate depends on the sub-pixel phase, as for real lines.)
+the peak estimate depends on the sub-pixel phase.
+A real line between the grid rows has a different phase,
+so the bands don't describe the lines;
+they go into the distortion fit to the grid (:doc:`psfMatchCalibs`),
+where the low-order polynomial averages over the phases of the 40 rows
+but doesn't remove them.)
 
 The same figure shows the problem described in :doc:`focus`:
 within this single epoch, the peak shift in x varies over the detector by 0.40 pix rms,
@@ -148,7 +153,8 @@ measured as ``CentroidTracesTask`` measures it
 The difference (line peak minus trace peak) is the correction to add to the trace positions.
 This neglects the slope of the trace,
 the variation of the PSF over its own height,
-and the light of neighboring fibers.
+and the light of neighboring fibers;
+none of these has been quantified (:doc:`openItems`).
 
 The correction is calculated on a grid
 of 30 fibers × 20 rows (``psfNumFibers``, ``psfNumRows`` in ``CentroidTracesConfig``),

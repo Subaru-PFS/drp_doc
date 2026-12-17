@@ -18,3 +18,4 @@ detectorMaps and Focus Changes
    running
    validation
    run26
+   openItems

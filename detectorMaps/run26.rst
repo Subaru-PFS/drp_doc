@@ -56,6 +56,8 @@ and at most about 0.03 pix
 (:ref:`the offset between lines and traces <lineTraceOffset>`),
 which is small compared with the x residuals below,
 and doesn't affect y.
+A re-run of one epoch (e08) with the correction (9 December)
+gives shifts within 0.02 pix of those used here in all 16 cameras.
 
 **Reductions.**
 All exposures were reduced with ``reduceExposure``,
@@ -92,10 +94,14 @@ except for n3, which exceeds its floor by more than 0.02 pix in 15 of its 16 epo
 :numref:`figPsfMatchTarget` shows the residuals of the lines and traces
 measured on each target exposure about its new detectorMap.
 
-Not yet investigated:
+Three results fail the checks of :ref:`psfMatchCalibsChecks`
+and haven't been investigated (they are listed in :doc:`openItems`):
 the reproduction rms for n3, which exceeds its floor by more than 0.02 pix in 15 of 16 epochs;
 the median offset of the target lines beyond 0.1 pix for b1--b4 in e09;
-and the target trace soften, which is zero for b, r and m but 0.04--0.06 pix for n.
+and the target trace soften of 0.04--0.06 pix for n.
+(The target trace soften is zero for b, r and m,
+but that reflects the over-estimated trace errors, not an absence of systematic error;
+see :doc:`introduction`.)
 The n arm has not yet been characterized as thoroughly as the others.
 
 .. _figPsfMatchTarget:
@@ -107,6 +113,7 @@ The n arm has not yet been characterized as thoroughly as the others.
    about its new detectorMap, for each camera and epoch
    (points; color is the spectrograph), with the median (bar).
    Lines require a signal-to-noise ratio above 20.
+   A soften of zero means only that the errors are at least as large as the scatter.
 
 
 Sky lines
@@ -272,7 +279,11 @@ Sky lines
      - 0.032
      - 0.052
 
-The x soften is small everywhere (medians of at most 0.032 pix).
+The x soften is small everywhere (medians of at most 0.032 pix),
+but half of the b, r and m medians are zero,
+which reflects the over-estimated errors (:doc:`introduction`);
+the robust rms (0.04--0.05 pix in x and 0.05--0.09 pix in y, including the measurement noise)
+is the more reliable measure.
 In y, r is best (medians 0--0.022 pix, at most 0.7 km/s),
 m and n have 0.037--0.074 pix (0.7--1.6 km/s),
 and b has 0.034--0.066 pix (1.3--2.6 km/s) with the largest spread between visits
@@ -283,8 +294,10 @@ and b has only about 2300 usable line measurements per visit
 (from a handful of sky lines),
 so it reflects the sky rather than the calibrations.
 Normalized by the measurement error combined with the soften,
-the residuals are close to a unit Gaussian in the core
-(robust rms 0.90--0.96), with modest tails (:numref:`figRun26SkyHist`).
+the residuals are close to a unit Gaussian in the core,
+with modest tails (:numref:`figRun26SkyHist`);
+the robust rms is 0.90--0.96, below 1 even with the soften added,
+which again says the errors are too large.
 
 .. _figRun26SkySoften:
 
@@ -348,6 +361,11 @@ and of opposite sign in n (whose dispersion runs the opposite way in y;
 :numref:`figRun26FiberArms`):
 this is what a fiber displaced along the dispersion direction in the slit produces.
 The twilights show the same pattern independently (:numref:`figRun26Twilight`).
+Since the Run 30 offsets come from lamps and the Run 26 residuals from the sky,
+a difference in illumination between lamps and sky could also produce them;
+but the lamp arcs of 27 January (139728--139742) show per-fiber y offsets
+of the same size (0.02--0.04 pix in SM2 and SM3),
+correlated between b, r and n at 0.62--0.95.
 These are therefore real per-fiber slit offsets that differ between Run 30 and Run 26,
 by 0.3--1 km/s rms;
 the smooth PSF-matching kernel can't represent them.
@@ -435,27 +453,35 @@ Twilight exposures
 ------------------
 
 The three twilight exposures (137356..137358)
-were measured by centroiding solar absorption features against a solar template
-(``detectorMapCombined.yaml#measureCentroids``), in b and r
+were measured by centroiding solar absorption features against a solar template, in b and r
 (the template ends at about 930 nm, so n isn't measured).
+These three exposures, from one morning (11 January),
+are the only check of the wavelength scale independent of the lamps and sky lines.
 
 **About the certified maps** (without the per-exposure adjustment),
 the median offsets are -2.1 to +0.9 km/s,
 with soften of 1.6--4.3 km/s (median measurement errors of 0.5--1.7 km/s).
 The structure with wavelength (:numref:`figRun26TwilightWavelength`)
-is the same in all four spectrographs
-and comes from telluric absorption (e.g., -20 km/s near 795 nm in r)
-and the template, not from the detectorMaps.
+is the same in all four spectrographs,
+so it comes from telluric absorption and the template, not from the detectorMaps;
+we attribute the largest feature (-20 km/s near 795 nm in r) to telluric absorption,
+but haven't removed it from the figure.
 The structure with fiber (±2--4 km/s; :numref:`figRun26Twilight`)
 reproduces the per-fiber slit offsets found in the sky lines.
 
 **About the adjusted maps,**
 b agrees to within ±2.3 km/s,
 but r is offset by +11 to +15 km/s (about 0.4 pix) in all four spectrographs.
-This is a failure of the per-exposure adjustment, not of the calibrations:
-twilight spectra have few usable emission lines against the solar continuum.
-Twilight velocities should be measured about the certified maps,
-or with an adjustment based on the solar features.
+The calibrations themselves are fine (they agree with the twilights within ±2 km/s);
+the failure is in the per-exposure adjustment:
+twilight spectra have few usable emission lines against the solar continuum,
+so the order-0 adjustment is set by a few contaminated sky lines.
+But it is the pipeline that a user runs that gets it wrong,
+so twilight spectra reduced with the standard pipeline are offset by about 13 km/s in r.
+Until the adjustment is fixed (:doc:`openItems`),
+twilight velocities should be measured about the certified maps.
+A fix could adjust twilights with the solar features,
+or refuse the adjustment (keeping the certified map) when the lines are too few.
 
 .. _figRun26TwilightWavelength:
 
@@ -476,12 +502,13 @@ or with an adjustment based on the solar features.
 Conclusions
 -----------
 
-1. The propagated calibrations are good:
+1. The propagated calibrations work for sky and quartz exposures:
    about the adjusted per-exposure maps,
    the sky lines have soften of at most 0.032 pix in x and 0--0.074 pix in y
-   (median per camera; 0--2.6 km/s),
+   (median per camera; 0--2.6 km/s; robust rms 0.04--0.05 pix in x and 0.05--0.09 pix in y),
    the quartz traces 0--0.04 pix,
    and the twilights agree with the certified maps to within ±2 km/s.
+   (The soften values are lower limits; see :doc:`introduction`.)
 2. The residual is static, and mostly doesn't come from the propagation.
    The largest part in m and n comes from the sky-line reference wavelengths
    (common to all spectrographs; 0.5--1.8 km/s rms).
@@ -489,7 +516,17 @@ Conclusions
    differ between Run 30 and Run 26 by 0.008--0.034 pix rms,
    mostly in SM2 and SM3.
    Fitting per-fiber slit offsets to the Run 26 sky data would remove them.
-4. The per-exposure adjustment of twilight exposures is unreliable in r.
+4. Twilight exposures reduced with the standard pipeline are offset by about 13 km/s in r,
+   because the per-exposure adjustment fails for them;
+   this needs fixing before twilights are used for velocities.
 5. The grid pattern in the b2 quartz traces,
    and the elevated, nightly varying b soften (few sky lines),
    are worth a closer look.
+6. No science-ready spectrum has come out of the system yet:
+   the reductions were made without fiberNorms or skyNorms,
+   and ``pfsMerged`` wasn't made.
+   Whether the fiberNorms need to be re-measured with the propagated calibrations
+   remains to be determined.
+7. Several checks failed and haven't been investigated
+   (n3 reproduction, b1--b4 in e09, n trace soften).
+   All the open items are collected in :doc:`openItems`.

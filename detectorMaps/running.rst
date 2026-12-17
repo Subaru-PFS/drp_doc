@@ -4,6 +4,9 @@ Running the system
 This page gives the sequence of commands for making detectorMaps
 and propagating them to data taken at a different focus,
 using the Run 26 reprocessing as the example.
+It is written for the pipeline team reprocessing a run
+(mostly runs up to Run 28, before the hexapod was fixed; see :doc:`introduction`),
+not for routine processing.
 Run 26 was reprocessed with calibrations made in Run 30.
 Run 30 was the first run with sparse ("shaka") arcs,
 which are needed to measure the imagePsf (:doc:`fitImagePsf`),
@@ -69,7 +72,7 @@ Any camera without a calib certified in our collection
 quietly falls back to the production calibs in ``PFS/defaults``,
 so check the calib lookup before reducing.
 
-1. Fit the imagePsf
+Fit the imagePsf
 -------------------
 
 The detectorMap fit corrects the trace centroids using the imagePsf
@@ -99,7 +102,10 @@ Fit the imagePsf (est. 15--30 minutes; see :doc:`fitImagePsf` for the choice of 
         -p '$DRP_STELLA_DIR/pipelines/fitImagePsf.yaml' \
         -i $CALIBS30,PFS/defaults \
         -o $PREFIX-imagePsf \
-        -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313, 148316) AND arm = 'n')" \
+        -d "(visit IN (149263, 148322) AND arm = 'b')
+            OR (visit IN (149263) AND arm = 'r')
+            OR (visit IN (149881) AND arm = 'm')
+            OR (visit IN (149263, 148313, 148316) AND arm = 'n')" \
         -j 50
 
 For n, the dense Xe arc (148316) provides lines at the blue end;
@@ -111,7 +117,7 @@ then certify the ``imagePsf_candidate`` from each RUN::
     certifyImagePsfs.py $REPO <RUN> $CALIBS30 --instrument PFS --begin-date 2026-08-24T00:00:00
 
 
-2. Fit the detectorMaps
+Fit the detectorMaps
 -----------------------
 
 Fit the detectorMap from the Run 30 detectorMap sequence (est. 1--2 hours),
@@ -126,7 +132,8 @@ the data query keeps the b exposures of the m sequence out of the b fit::
         -p '$DRP_STELLA_DIR/pipelines/detectorMap.yaml' \
         -i $CALIBS30,PFS/defaults \
         -o $PREFIX-detectorMap \
-        -d "(visit IN (148302..148332) AND arm IN ('b', 'r', 'n')) OR (visit IN (148334..148348) AND arm = 'm')" \
+        -d "(visit IN (148302..148332) AND arm IN ('b', 'r', 'n'))
+            OR (visit IN (148334..148348) AND arm = 'm')" \
         -j 50
 
 Slit offsets and the detector correction are on by default in ``detectorMap.yaml``.
@@ -144,7 +151,7 @@ so a RUN must not contain superseded datasets (e.g., from a camera that was re-r
 they refuse to certify them.
 
 
-3. Propagate the calibs
+Propagate the calibs
 -----------------------
 
 For each epoch, run psfMatchCalibs for r, m and n (est. 5 minutes per job),
@@ -216,7 +223,7 @@ An overlapping certification (e.g., from an earlier run) must first be removed
 with ``butlerDecertify.py``.
 
 
-4. Reduce
+Reduce
 ---------
 
 Check that every (visit, camera) to be reduced finds its calibs

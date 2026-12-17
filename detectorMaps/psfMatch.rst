@@ -5,8 +5,15 @@ PSF matching: psfMatch
 spectrograph exposure (the *source*) to that of another (the *target*):
 arc to arc, or sky to sky.
 It is a subclass of ``lsst.ip.diffim``'s ``PsfMatchTask``,
-using its delta-function kernel basis with regularization
+using its delta-function kernel basis
 and its kernel solver unchanged.
+The basis is configured with regularization,
+but upstream that reaches only the solves for the individual stamps
+(used for diagnostics and stamp rejection),
+not the spatial solve that makes the kernel:
+the spatial solution is built from the unregularized normal equations.
+It is well enough conditioned without
+(condition numbers of :math:`6 \times 10^6` to :math:`8 \times 10^8` in Run 26).
 What's different is how we choose and prepare the data that go into the fit,
 since a spectrograph image is very different from the direct images that
 ``ip_diffim`` was designed for.
@@ -14,12 +21,15 @@ since a spectrograph image is very different from the direct images that
 The source should have the sharper PSF,
 since the kernel convolves the source and can't deconvolve it.
 The kernel is fit to the overlap of the two images.
+``psfMatchCalibs`` (:doc:`psfMatchCalibs`) calls the source the *reference*,
+and always uses it as the source, whatever its focus;
+see :ref:`psfMatchCalibsSharpness` for why that is acceptable.
 
 
 Kernel model
 ------------
 
-* **Basis:** delta functions, 9 × 9 pix (``kernelSize``), with regularization.
+* **Basis:** delta functions, 9 × 9 pix (``kernelSize``).
   A 9 × 9 kernel can represent shifts of only about ±4 pix
   (less the width of the PSF change); see :ref:`psfMatchShift` for larger shifts.
 * **Spatial variation:** a polynomial (order 1 by default;
@@ -105,8 +115,11 @@ the correlation is nearly periodic in x,
 and an alias would silently put the result off by one fiber.
 So:
 
-* The x search is limited to less than a fiber pitch
-  (``maxOffsetX`` = 4 pix; ``maxOffsetY`` = 15 pix).
+* The x search is limited to less than half a fiber pitch
+  (``maxOffsetX`` = 3 pix, i.e., ±3 pix against a pitch of 6.2 pix;
+  ``maxOffsetY`` = 15 pix),
+  so the nearest aliases are outside the search;
+  the edge weights below protect against an alias within it.
 * Fibers next to a break in the comb ("edge" fibers) are up-weighted.
   Breaks are found from the pfsConfig and detectorMap, not from the image:
   fibers whose ``fiberStatus`` means they carry no flux
@@ -129,8 +142,11 @@ So:
   or if the ratio of the best alias (at least 3 pix away in x) to the peak exceeds 0.9.
 
 In tests with a synthetic comb (with broken, engineering and missing fibers and a chip gap),
+searched widely enough (±8 pix) to include the aliases at ±6 pix,
 the ratio of the best alias to the peak is above 0.9 without the edge weights,
 and below 0.65 with them.
+With the PFS pitch (6.2 pix) and the default search,
+the offset is recovered for shifts up to the limit of the search (±3 pix).
 
 
 Sky exposures
@@ -186,13 +202,20 @@ Two methods handle shifts larger than the kernel can represent:
   (the second moment of a Gaussian with sigma of 1 pix or more changes by less than 0.1%).
   The kernel then doesn't include the shift of the warp;
   the caller must add it (``calculateWarpShifts``).
-  Pixels without data in the warped image are excluded.
-* **Integer offset** (``doOffset``, default; used when not warping):
+  Pixels without data in the warped image are flagged ``NO_DATA``,
+  which is one of the ``badMaskPlanes``,
+  so stamps that touch them (along the edges of the detector) are rejected whole.
+* **Integer offset** (``doOffset``, default):
   the offset is measured by cross-correlation of the (continuum-filtered) images,
   as described in :ref:`psfMatchComb`,
   the target is shifted onto the source,
   and the offset is folded back into the fitted kernel
   by embedding the basis in a larger kernel (``offsetKernel``).
+  This runs after the warp too, taking up what the warp left
+  (in Run 26, ±1 or ±2 pix in y for SM1, SM3 and SM4 in most jobs,
+  and 1 pix in x for SM1 late in the run),
+  so the kernel's shift includes the integer offset.
+  As with the warp, pixels shifted in from outside the image are flagged ``NO_DATA``.
 
 
 Outputs and helpers

@@ -1,6 +1,10 @@
 Propagating calibrations: psfMatchCalibs
 ========================================
 
+In this chapter, the *reference* is what :doc:`psfMatch` calls the source
+(the exposure at the focus of the calibrations; the kernel convolves it),
+and the *target* is the same in both.
+
 ``PsfMatchCalibsTask`` (``psfMatchCalibs.py``) combines the pieces of the previous pages
 to make a detectorMap, fiberProfiles and imagePsf for the focus of a target exposure,
 from calibrations made at the focus of a reference exposure.
@@ -131,7 +135,18 @@ this is why we expect the red-arm kernel to describe the blue arm.
 It assumes that the change since the target's calib detectorMap
 (focus and position) is the same in both arms,
 and that the calib detectorMaps are equally good in both arms.
-The kernel must have been measured with the same ``doWarp`` setting.
+The kernel must have been measured with the same ``doWarp`` setting
+(and against the same reference visit);
+the code doesn't check this,
+but the provenance headers (``PSFMATCH_KERNEL_ARM``, ``PSFMATCH_WARP``, ``PSFMATCH_REF_VISIT``)
+record what was used.
+
+The b sky lines are all redward of 557 nm (:numref:`figRun26Components`),
+so the sky can't test the assumption over the blue end of the b detector.
+Lamps can: on the Ne, Kr and HgCd arcs of 27 January (139728--139742),
+reduced with the propagated calibrations of the last epoch,
+the 16--17 b lines blue of 557 nm have a y soften of 0.023--0.037 pix
+(0.9--1.5 km/s).
 
 In practice, run the red arm first,
 then the blue arm with the red arm's output collection added to the inputs::
@@ -171,6 +186,10 @@ so the target should be chosen to represent a period with constant focus (an "ep
   and by local noon;
   measurements of the focus for each visit (:numref:`figFocusRun26`) show that this was overkill,
   as some neighboring epochs have no change in focus.
+  Read from the focus measurements (PIPE2D-2064),
+  Run 26 has 11, 5, 4 and 6 epochs in SM1--SM4, against the 24 we used;
+  one set of calibrations across the long SM2 and SM3 epoch (10--19 January)
+  did as well as the nightly sets.
 * Each epoch gets one target for r and one for m, where it has sky exposures in that arm.
   Candidates are sky exposures (science type, no lamps) with exposure time of at least 100 s,
   excluding engineering exposures (e.g., focus sweeps and raster scans)
@@ -184,6 +203,8 @@ so the target should be chosen to represent a period with constant focus (an "ep
   that has one.
   Assigning to the nearest neighbor keeps each set of calibrations' validity contiguous
   and prevents overlapping validity ranges.
+  (The Run 26 r certifications have six gaps between validity ranges;
+  none contains a red-arm exposure, so they are harmless.)
 
 :numref:`figFocusRun26` shows the slit focus of each spectrograph through Run 26,
 measured for every exposure from the change in the spatial scale (magnification) of the spectrum,
@@ -201,6 +222,7 @@ so about half of the 24 epochs could have been merged with their neighbors.
    :width: 85%
 
    Slit focus offset against time for each spectrograph in Run 26,
+   measured on every exposure as in PIPE2D-2064,
    from the b (blue) and r (orange) arms,
    relative to the nominal focus of the Run 31 through-focus calibration.
    Each point is one exposure: dots are sky lines, open squares are quartz traces,
@@ -210,12 +232,25 @@ so about half of the 24 epochs could have been merged with their neighbors.
    The constant b--r offset in each spectrograph is an uncertainty in the absolute zero point of each camera;
    the changes in focus agree between the arms to about 0.005 mm.
 
-Arcs with lines covering the whole detector would be preferred above all as targets
+Arcs with lines covering the whole detector would be preferred as targets
 (high signal-to-noise ratio, little continuum contamination, and little variability),
-but regular arcs weren't taken in earlier runs (including Run 26),
-so we had to use sky exposures.
+but arcs weren't taken regularly in earlier runs.
+Run 26 has a few:
+Ar, Xe, Ne, Kr and HgCd arcs on 8--9 January (136543--136557, 136783--136794),
+and Ne, Kr and HgCd arcs with quartz on 27 January (139728--139742).
+Two arc sets don't cover 24 epochs, so we used sky exposures.
 The reference must then also be a sky exposure,
 since the two must have the same kind of emission lines.
+
+Where an arc is available, it makes a good target if its lamp has enough lines in the arm.
+For the start of Run 26, Ne 136549 propagated from the Run 30 Ne 148324
+predicts the lines of the other lamps to 0.003 pix in x and 0.02--0.03 pix in y in b and r,
+before any per-exposure adjustment.
+In n, Ne has too few lines:
+the same pair gives a y soften of 0.078 pix on the Ar, Xe and Kr arcs,
+worse than a sky target (0.058 pix), even though every check passes.
+So Ne serves for b and r (and b through the r kernel), but not for n,
+which needs a lamp with more lines there, or the sky.
 
 **Arms.**
 r and m each measure their own kernel.
@@ -237,21 +272,101 @@ without the imagePsf, the per-exposure adjustment uses uncorrected traces
 Checking the results
 --------------------
 
-Check these in the ``psfMatchCalibs`` log for each job
-(the thresholds are guidance for review, and are not applied by the code):
+The results are checked by the code (``psfMatchCalibs:checks``).
+Each check has two thresholds:
+beyond the *fail* threshold the task raises an error (unless ``checks.doFail=False``),
+and beyond the stricter *flag* threshold the result is flagged:
+a warning in the log ("Results are flagged as suspect")
+and the name of the check in the ``PSFMATCH_FLAGS`` header of the outputs.
+The value of every check is recorded in the headers (``PSFMATCH_<CHECK>``),
+along with the provenance of the inputs:
+the reference visit (``PSFMATCH_REF_VISIT``),
+the ``CALIB_ID`` of the reference and target calib detectorMaps
+(``PSFMATCH_REF_CALIB_ID``, ``PSFMATCH_TARGET_CALIB_ID``, ``PSFMATCH_TARGET_CALIB_INPUT``),
+the arm whose kernel was used (``PSFMATCH_KERNEL_ARM``)
+and whether the target was warped (``PSFMATCH_WARP``).
 
-* **Kernel sum:** about 0.7--1.5; values outside 0.3--3 are suspect.
-  It isn't measured for b.
-* **Kernel shift:** the shift of the kernel (after the warp),
-  i.e., the change since the target's calib detectorMap was made.
+.. list-table:: Checks of ``psfMatchCalibs`` results (default thresholds).
+   :header-rows: 1
+
+   * - Check (header)
+     - Quantity
+     - Flag
+     - Fail
+   * - ``OFFSET_PEAK``
+     - Correlation coefficient at the peak of the integer-offset search
+     - < 0.1
+     - < 0.05
+   * - ``OFFSET_X``, ``OFFSET_Y``
+     - Integer offset at the limit of the search
+     - ---
+     - at the limit
+   * - ``KERNEL_SUM``
+     - Kernel sum divided by the ratio of exposure times (target/reference)
+     - outside 0.3--3
+     - outside 0.2--5
+   * - ``KERNEL_DX``, ``KERNEL_DY``
+     - Median shift of the kernel alone (excluding the warp), pix
+     - > 2.5
+     - > 3.5
+   * - ``GRID_FRACTION``
+     - Fraction of grid points with a measured peak shift
+     - < 0.75
+     - < 0.25
+   * - ``CHECK_XRMS``, ``CHECK_YRMS``
+     - Robust rms of the new detectorMap about the predicted peak shifts, pix
+     - > 0.08
+     - > 0.15
+   * - ``TARGET_LINE_DX``, ``TARGET_LINE_DY``, ``TARGET_TRACE_DX``
+     - Median residual of the target lines and traces about the new detectorMap, pix
+     - > 0.1
+     - > 0.2
+
+Notes on reading them:
+
+* **Kernel sum.** The sky brightness changes between exposures,
+  so the kernel sum varies more than the exposure times suggest:
+  over the 164 kernels measured for Run 26,
+  the 5th and 95th percentiles were 0.37--0.51 and 1.7--2.2 (depending on the arm).
+  The thresholds are set to catch a failed fit, not a change in the sky.
+  The kernel sum isn't measured for b (which uses the red-arm kernel).
+* **Kernel shift.** The shift of the kernel (after the warp, including any integer offset)
+  is the change since the target's calib detectorMap was made.
   A shift approaching the half-width of the kernel (4 pix) is suspect.
-* **Reproduction:** the rms of the new detectorMap about the predicted peak shifts.
-  With the warp, this has a floor:
+* **Reproduction.** With the warp, this has a floor:
   the residual of the warp shift (target calib minus reference detectorMap)
   about an order-3 polynomial, which is mostly structure along the traces
   that differs between the two calib detectorMaps.
-  An excess over the floor of more than 0.02 pix (in quadrature) is worth investigating.
-* **Target check:** the median and soften of the lines and traces on the target
-  about the new detectorMap.
-  A median beyond 0.1 pix is suspect.
+  An excess over the floor of more than 0.02 pix (in quadrature) is worth investigating;
+  the floor itself is in the log
+  ("New detectorMap reproduces peak shifts to ...").
+* **Target check.** The soften values of the lines and traces on the target
+  are in the log ("Target measurements about new detectorMap"), but aren't checked.
 * All four spectrographs should have outputs.
+
+
+.. _psfMatchCalibsSharpness:
+
+The reference as the source
+---------------------------
+
+``PsfMatchTask`` convolves the source,
+so it assumes the source has the sharper PSF (:doc:`psfMatch`),
+but ``psfMatchCalibs`` always uses the reference as the source,
+whatever the focus of the target.
+When the target is the sharper,
+the kernel can't fully represent the change in the PSF,
+but that matters less than it might seem:
+
+* the positions come mainly from the shift of the kernel (its first moment),
+  which a kernel can represent whichever image is sharper;
+  the change in the PSF shape enters only through the change in the
+  peak-to-centroid bias, which is small (:doc:`centroidBias`);
+* the propagated imagePsf (the reference PSF convolved with the kernel)
+  is then too broad, which affects the trace correction (:ref:`traceCorrection`);
+* the check against the target (step 8) measures the result directly,
+  whichever image is the sharper.
+
+We didn't select the Run 30 references for having the sharpest PSF,
+and haven't measured which of the Run 26 targets is sharper than its reference;
+we rely on the target check.
