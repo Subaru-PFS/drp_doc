@@ -220,10 +220,10 @@ With pipetask (for the Run 30 exposures above; see :doc:`running`)::
     pipetask --log-level pfs=INFO run \
         -b /work/datastore \
         -p '$DRP_STELLA_DIR/pipelines/fitImagePsf.yaml' \
-        -i u/price/pipe2d-1823/20261116-calibs30,drpActor/reductions,PFS/defaults \
+        -i u/price/pipe2d-1823/20261116-calibs30,PFS/defaults \
         -o u/price/pipe2d-1823/20261116-imagePsf \
         -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313) AND arm = 'n')" \
-        -j 50 --skip-existing-in drpActor/reductions
+        -j 50
 
 The PSF is written as ``imagePsf_candidate``,
 so an uncertified PSF can't be picked up as a calibration;

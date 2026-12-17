@@ -69,7 +69,6 @@ Any camera without a calib certified in our collection
 quietly falls back to the production calibs in ``PFS/defaults``,
 so check the calib lookup before reducing.
 
-
 1. Fit the imagePsf
 -------------------
 
@@ -98,10 +97,10 @@ Fit the imagePsf (est. 15--30 minutes; see :doc:`fitImagePsf` for the choice of 
 
     pipetask --log-level pfs=INFO run -b $REPO \
         -p '$DRP_STELLA_DIR/pipelines/fitImagePsf.yaml' \
-        -i $CALIBS30,drpActor/reductions,PFS/defaults \
+        -i $CALIBS30,PFS/defaults \
         -o $PREFIX-imagePsf \
         -d "(visit IN (149263, 148322) AND arm = 'b') OR (visit IN (149263) AND arm = 'r') OR (visit IN (149881) AND arm = 'm') OR (visit IN (149263, 148313, 148316) AND arm = 'n')" \
-        -j 50 --skip-existing-in drpActor/reductions
+        -j 50
 
 For n, the dense Xe arc (148316) provides lines at the blue end;
 it wasn't included in the Run 30 fit.
@@ -125,10 +124,10 @@ the data query keeps the b exposures of the m sequence out of the b fit::
 
     pipetask --log-level pfs=INFO run -b $REPO \
         -p '$DRP_STELLA_DIR/pipelines/detectorMap.yaml' \
-        -i $CALIBS30,drpActor/reductions,PFS/defaults \
+        -i $CALIBS30,PFS/defaults \
         -o $PREFIX-detectorMap \
         -d "(visit IN (148302..148332) AND arm IN ('b', 'r', 'n')) OR (visit IN (148334..148348) AND arm = 'm')" \
-        -j 50 --skip-existing-in drpActor/reductions
+        -j 50
 
 Slit offsets and the detector correction are on by default in ``detectorMap.yaml``.
 If no imagePsf is found, the traces are silently left uncorrected
@@ -152,25 +151,28 @@ For each epoch, run psfMatchCalibs for r, m and n (est. 5 minutes per job),
 and then for b with the kernel of the red arm.
 For example, for epoch e08 (target 137866 for r, b and n; 137905 for m)::
 
-    INPUTS=$CALIBS30,drpActor/reductions,PFS/defaults
+    INPUTS=$CALIBS30,PFS/defaults
+    PIPELINE='$DRP_STELLA_DIR/pipelines/psfMatchCalibs.yaml'
     E=e08-20260114
 
-    pipetask --log-level pfs=INFO run -b $REPO \
-        -p '$DRP_STELLA_DIR/pipelines/psfMatchCalibs.yaml' \
+    pipetask --log-level pfs=INFO run -b $REPO -p $PIPELINE \
         -i $INPUTS -o $PREFIX-psfMatch/$E/r \
         -d "visit IN (137866, 148258) AND arm = 'r'" \
-        -c parameters:referenceIsLater=True --skip-existing-in drpActor/reductions
+        -c parameters:referenceIsLater=True
 
-    pipetask ... -i $INPUTS -o $PREFIX-psfMatch/$E/m \
+    pipetask --log-level pfs=INFO run -b $REPO -p $PIPELINE \
+        -i $INPUTS -o $PREFIX-psfMatch/$E/m \
         -d "visit IN (137905, 150780) AND arm = 'm'" \
         -c parameters:referenceIsLater=True
 
-    pipetask ... -i $INPUTS -o $PREFIX-psfMatch/$E/n \
+    pipetask --log-level pfs=INFO run -b $REPO -p $PIPELINE \
+        -i $INPUTS -o $PREFIX-psfMatch/$E/n \
         -d "visit IN (137866, 148258) AND arm = 'n'" \
         -c parameters:referenceIsLater=True
 
     # After r has succeeded:
-    pipetask ... -i $PREFIX-psfMatch/$E/r,$INPUTS -o $PREFIX-psfMatch/$E/b \
+    pipetask --log-level pfs=INFO run -b $REPO -p $PIPELINE \
+        -i $PREFIX-psfMatch/$E/r,$INPUTS -o $PREFIX-psfMatch/$E/b \
         -d "visit IN (137866, 148258) AND arm = 'b'" \
         -c parameters:referenceIsLater=True -c psfMatchCalibs:kernelArm=r
 
@@ -223,7 +225,7 @@ then reduce as usual, with the propagated calibs first in the inputs::
 
     pipetask --log-level pfs=INFO run -b $REPO \
         -p '$DRP_STELLA_DIR/pipelines/reduceExposure.yaml#cosmicray,reduceExposure' \
-        -i $CALIBS,drpActor/reductions,PFS/defaults -o $PREFIX \
+        -i $CALIBS,PFS/defaults -o $PREFIX \
         -d "visit IN (...)" \
         -c reduceExposure:doApplyFiberNorms=False -c reduceExposure:doApplySkyNorms=False
 

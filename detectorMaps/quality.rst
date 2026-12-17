@@ -8,9 +8,6 @@ and the quartz exposures,
 with slit offsets and the detector correction
 (the ``detectorMap.yaml`` pipeline with default configuration;
 see :doc:`running` for the commands).
-The n arm went through ISR afresh, with cosmic-ray masking;
-for the optical cameras, the ISR products were reused from the ``drpActor/reductions`` collection,
-since not much has changed in the optical ISR.
 These fits were made before the trace centroids were corrected to the frame of the line peaks
 (:ref:`the trace correction <traceCorrection>`);
 the correction reduces the small (up to about 0.03 pix) large-scale x residuals
