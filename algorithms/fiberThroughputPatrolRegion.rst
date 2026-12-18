@@ -56,7 +56,7 @@ The models are written as deviations (the factor minus 1), as fractions.
 A cobraHome exposure has both arms driven to their hard stops.
 In that state the fiber's throughput is not the smooth surface's value at home:
 it differs from it by a per-fiber offset, :math:`\delta`
-(about 0.6% rms over the fibers),
+(about 0.2% rms over the fibers),
 and the fiber sits 60–70 µm off where its angles would put it.
 So a cobraHome exposure is recognised by what the FPS did,
 not by the angles in the ``pfsConfig``:
@@ -81,8 +81,14 @@ Products
      - Current (input)
      - :py:class:`~pfs.datamodel.PfsThetaPhiModel`
      - The smooth model of every fiber's throughput against the cobra angles,
-       with :math:`\delta` for each run and :math:`\alpha` for each arm (:ref:`thetaphi-smooth`).
+       with :math:`\alpha` for each arm (:ref:`thetaphi-smooth`).
        One file for the whole PFI;
+       a calibration, read by ``reduceExposure``. [#format]_
+   * - ``thetaPhiHome_calib``
+     - Current (input)
+     - :py:class:`~pfs.datamodel.PfsThetaPhiHome`
+     - Each fiber's cobraHome offset :math:`\delta` for one run (:ref:`thetaphi-smooth`),
+       measured against one smooth model;
        a calibration, read by ``reduceExposure``. [#format]_
    * - ``thetaPhiFine_calib``
      - Current (input)
@@ -101,7 +107,7 @@ Products
    * - ``skyNorms_calib``
      - Deprecated [#deprecated]_
      - ``ConstantPerFiber``
-     - A combination of skyNorms; replaced by the two calibrations above.
+     - A combination of skyNorms; replaced by the calibrations above.
 
 .. [#format] Described in the datamodel (``datamodel.txt``,
    "Fiber throughput across the patrol region").
@@ -133,14 +139,17 @@ For a cobraHome exposure both factors are 1, as the ``fiberNorms`` were measured
 A fiber with no usable smooth model gets no correction (and is flagged);
 a fiber with no fine layer gets only the smooth one.
 
-:math:`\delta_\mathrm{run}` is that of the latest run with a measured :math:`\delta`
-that started on or before the exposure (``PfsThetaPhiModel.getRun``):
-a run without scans uses the previous run's.
+:math:`\delta_\mathrm{run}` comes from the ``thetaPhiHome_calib`` certified for the exposure's date:
+each run's :math:`\delta` is certified from the run's first night until the next run's,
+so a run without scans uses the previous run's.
 
 What was applied is recorded in the ``pfsArm``'s ``NOTES``:
 the product of everything applied to the norm, minus 1, is ``pfiCorrection``
 (as before, ``NORM *= 1 + pfiCorrection``);
 the black-spot correction is applied and recorded separately (``blackSpotCorrection``).
+The ``pfsArm``'s header records which calibrations were used:
+the smooth model's ``modelId`` (``PFS.THETAPHIMODEL.ID``)
+and the run whose :math:`\delta` was applied (``PFS.THETAPHIHOME.RUN``).
 ``MeasureSkyNormsTask`` removes both before measuring,
 so ``skyNorms`` stay relative to the ``fiberNorms`` alone,
 whatever corrections a reduction applied.
@@ -187,13 +196,20 @@ Points closer than 1.2 mm to a black spot are not fitted.
 ^^^^^^^^^^^^^^
 
 A cobraHome exposure's throughput differs from the smooth surface at home
-by :math:`\delta`, about 0.6% rms over the fibers;
+by :math:`\delta`, about 0.2% rms over the fibers;
 it repeats between runs to about 0.14%.
 It is the cobraHome state (both arms against their stops), not a feature of the patrol region:
 converged positions near home don't share it,
 and one test, with :math:`\theta` at its stop but :math:`\phi` converged,
 suggests that each stop contributes about half of it.
 The ``fiberNorms`` are measured in this state, so every other position is divided by :math:`1 + \delta`.
+
+:math:`\delta` changes from run to run while the smooth model doesn't,
+so it is a calibration of its own, ``thetaPhiHome_calib``, one per run,
+fitted together with the smooth model and usable only with it:
+each records the ``modelId`` of the model it was measured against.
+The current files (written 2026-12-15) cover Runs 26, 28, 29 and 30;
+Run 31 had no scans, and uses Run 30's.
 
 :math:`\alpha`
 ^^^^^^^^^^^^^^
@@ -289,7 +305,8 @@ For now the calibrations are written by a script from the analysis code that fit
 a pipeline task to fit them will follow.
 They are certified like other calibrations,
 the smooth model per epoch (it is stable for at least a year),
-and the fine layer per run, with each layer certified alongside the smooth model it was fitted against.
+and :math:`\delta` and the fine layer per run,
+each certified alongside the smooth model it was fitted against.
 
 Reading them
 ^^^^^^^^^^^^
@@ -297,8 +314,10 @@ Reading them
 .. code-block:: python
 
    model = butler.get("thetaPhiModel_calib", instrument="PFS", visit=148258)
+   home = butler.get("thetaPhiHome_calib", instrument="PFS", visit=148258)
    fine = butler.get("thetaPhiFine_calib", instrument="PFS", arm="r", visit=148258)
-   fine.checkSmoothModel(model)                     # raises if they don't belong together
+   home.checkSmoothModel(model)                     # raise if they don't belong together
+   fine.checkSmoothModel(model)
 
    pfsConfig = butler.get("pfsConfig", visit=148258)
    s = model.evaluate(pfsConfig.fiberId, pfsConfig.cobraTheta, pfsConfig.cobraPhi)
@@ -312,7 +331,8 @@ Changing them
 To test a new model on reduced data, remove what was applied and apply the new one:
 divide each fiber's norm by :math:`1 + \mathrm{pfiCorrection}`,
 then multiply it by the new factors
-(``PfsThetaPhiModel.getCorrection`` and ``PfsThetaPhiFine.getCorrection``).
+(``PfsThetaPhiModel.getCorrection``, given the run's ``PfsThetaPhiHome``, and ``PfsThetaPhiFine.getCorrection``).
+A new smooth model needs a new :math:`\delta` for each run, measured against it.
 ``skyNorms`` need no such step: they are always relative to the ``fiberNorms`` alone.
 
 
@@ -333,19 +353,12 @@ models and errors are fractions.
       The deviation :math:`s` at :math:`(\theta, \phi)`, vectorised;
       zero at home, NaN for unknown fibers or fibers with no model.
 
-   .. py:method:: getCorrection(fiberId, theta, phi, arm: str, date: str, isCobraHome) -> numpy.ndarray
+   .. py:method:: getCorrection(fiberId, theta, phi, arm: str, isCobraHome, home: PfsThetaPhiHome) -> numpy.ndarray
 
       The factor :math:`(1 + \alpha_\mathrm{arm} s)/(1 + \delta_\mathrm{run})`,
       1 where ``isCobraHome``, NaN where there's no usable model or no :math:`\delta`.
-      ``date`` (ISO-8601) selects the run; ``isCobraHome`` is decided by the caller from ``cobraCommand``.
-
-   .. py:method:: getRun(date: str) -> str | None
-
-      The run whose :math:`\delta` applies on a date.
-
-   .. py:method:: getHomeOffset(fiberId, run: str) -> numpy.ndarray
-
-      :math:`\delta` for a run.
+      ``home`` supplies :math:`\delta` for the exposure's run (and must belong to this model);
+      ``isCobraHome`` is decided by the caller from ``cobraCommand``.
 
    .. py:method:: isGood(fiberId, badFlags=None) -> numpy.ndarray
 
@@ -354,8 +367,25 @@ models and errors are fractions.
    .. py:attribute:: modelId
       :type: str
 
-      A unique identifier of the model (``MODEL_ID``), recorded by the fine layers fitted against it
-      and in the header of each ``pfsArm`` it corrects (``PFS.THETAPHIMODEL.ID``).
+      A unique identifier of the model (``MODEL_ID``), recorded by the fine layers
+      and :math:`\delta` files measured against it (``SMOOTH_ID``), and in the header of each ``pfsArm`` it corrects (``PFS.THETAPHIMODEL.ID``).
+
+.. py:class:: pfs.datamodel.PfsThetaPhiHome
+
+   Each fiber's cobraHome offset for one run.
+
+   .. py:method:: getHomeOffset(fiberId) -> numpy.ndarray
+
+      :math:`\delta`, vectorised; NaN for unknown fibers or where it wasn't measured.
+
+   .. py:method:: checkSmoothModel(model: PfsThetaPhiModel)
+
+      Raise ``RuntimeError`` unless :math:`\delta` was measured against ``model``.
+
+   .. py:attribute:: run
+      :type: str
+
+      The run's label, recorded in the header of each ``pfsArm`` it corrects (``PFS.THETAPHIHOME.RUN``).
 
 .. py:class:: pfs.datamodel.PfsThetaPhiFine
 
@@ -389,7 +419,8 @@ Known limitations
 * At :math:`\phi` below about 20°, quartz light shows a component that varies with :math:`\theta`
   and scales with :math:`\delta`, which the sky doesn't.
   The smooth model is fitted to quartz, so for the sky it is off by up to about :math:`0.1\delta` there
-  (about 0.06% rms); the fine layer absorbs this where it has data.
+  (about 0.02% for a typical fiber, more for the few with a large :math:`\delta`);
+  the fine layer absorbs this where it has data.
   It is not understood, and is being investigated with converged quartz exposures at small :math:`\phi`.
 * :math:`\delta` is measured from the quartz scans with :math:`\phi` at its stop near home;
   the sky sees only about 0.8 of it.
