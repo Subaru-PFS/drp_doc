@@ -478,10 +478,11 @@ twilight spectra have few usable emission lines against the solar continuum,
 so the order-0 adjustment is set by a few contaminated sky lines.
 But it is the pipeline that a user runs that gets it wrong,
 so twilight spectra reduced with the standard pipeline are offset by about 13 km/s in r.
-Until the adjustment is fixed (:doc:`openItems`),
+Until the adjustment is fixed (PIPE2D-2080),
 twilight velocities should be measured about the certified maps.
 A fix could adjust twilights with the solar features,
-or refuse the adjustment (keeping the certified map) when the lines are too few.
+not fit y when the lines are too few or too poor,
+or skip the adjustment for twilights (keeping the certified map).
 
 .. _figRun26TwilightWavelength:
 
@@ -518,7 +519,7 @@ Conclusions
    Fitting per-fiber slit offsets to the Run 26 sky data would remove them.
 4. Twilight exposures reduced with the standard pipeline are offset by about 13 km/s in r,
    because the per-exposure adjustment fails for them;
-   this needs fixing before twilights are used for velocities.
+   this needs fixing before twilights are used for velocities (PIPE2D-2080).
 5. The grid pattern in the b2 quartz traces,
    and the elevated, nightly varying b soften (few sky lines),
    are worth a closer look.

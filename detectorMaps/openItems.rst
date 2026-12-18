@@ -53,7 +53,7 @@ Known limitations
   (PIPE2D-2056), so the soften values are lower limits (:doc:`introduction`).
 * **Twilight exposures.** The per-exposure adjustment of the Run 26 twilights
   is offset by +11 to +15 km/s in r (:doc:`run26`);
-  twilights reduced with the standard pipeline are wrong. Needs a ticket.
+  twilights reduced with the standard pipeline are wrong (PIPE2D-2080).
 * **Order of the per-exposure adjustment.** Order 0, for the sake of the b arm
   (:doc:`model`); a better choice depends on the disperser state (PIPE2D-2075).
 * **Near-degenerate y fit in b.** The smallest eigenvalue of the y fit in b is close to the
