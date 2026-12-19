@@ -20,12 +20,7 @@ This chapter describes:
 
 The corrections replace ``skyNorms_calib`` entirely,
 and the edge-vignetting and per-fiber terms of ``PfiCorrectionTask``.
-
-.. note::
-
-   The data products and their python classes exist (datamodel, PIPE2D-2021).
-   Applying them in ``reduceExposure`` is part of the same ticket but not yet written;
-   the names of its configuration fields below are provisional.
+They are not yet applied by default (:ref:`thetaphi-running`).
 
 
 Conventions
@@ -63,7 +58,10 @@ not by the angles in the ``pfsConfig``:
 its ``cobraCommand`` is ``HOME_BOTH``
 (`DAMD-200 <https://pfs-jira.naoj.org/jira/browse/DAMD-200>`_);
 for older ``pfsConfig`` files, whose ``HOME`` doesn't say which arm went home,
-it is ``HOME`` with :math:`\theta` at its home angle and :math:`\phi = 0`.
+it is ``HOME`` with :math:`\theta` at its home angle and :math:`\phi = 0`
+(within ``thetaPhiCorrection.homeTolerance``, 0.5°).
+A ``pfsConfig`` written before DAMD_VER 6 has no ``cobraCommand`` (it is ``NOT_SET``),
+so for those only the angles are used.
 
 
 Products
@@ -136,8 +134,13 @@ and ``cobraCommand`` from the ``pfsConfig``, and multiplies the fiber's norm by
 where :math:`s` is the smooth model, :math:`\delta_\mathrm{run}` the cobraHome offset for the exposure's run,
 :math:`\alpha_\mathrm{arm}` the share of :math:`s` that the sky sees, and :math:`f` the fine layer.
 For a cobraHome exposure both factors are 1, as the ``fiberNorms`` were measured in that state.
-A fiber with no usable smooth model gets no correction (and is flagged);
-a fiber with no fine layer gets only the smooth one.
+A fiber whose factor can't be calculated
+(no usable smooth model, no :math:`\delta`, or no angles, as for a broken cobra)
+gets a factor of 1 and keeps the other terms of the PFI correction;
+the number of such fibers is recorded in the ``thetaPhiCorrection`` task metadata (``numNoCorrection``).
+A fiber with no fine layer gets only the smooth one.
+The m arm uses the r arm's :math:`\alpha` (``thetaPhiCorrection.armAlias``) and has no fine layer;
+an arm with no :math:`\alpha` at all is not corrected (with a warning).
 
 :math:`\delta_\mathrm{run}` comes from the ``thetaPhiHome_calib`` certified for the exposure's date:
 each run's :math:`\delta` is certified from the run's first night until the next run's,
@@ -307,6 +310,24 @@ They are certified like other calibrations,
 the smooth model per epoch (it is stable for at least a year),
 and :math:`\delta` and the fine layer per run,
 each certified alongside the smooth model it was fitted against.
+
+Applying them
+^^^^^^^^^^^^^
+
+The corrections are applied by ``reduceExposure`` with ``doApplyThetaPhi``
+(and ``doApplyPfiCorrection``, of which they are a part).
+``doApplyThetaPhi`` is not yet on by default, and the terms it replaces are still on by default,
+so a reduction that applies them must turn those off itself:
+
+.. code-block:: sh
+
+   pipetask run ... \
+       -c reduceExposure:doApplyThetaPhi=True \
+       -c reduceExposure:doApplySkyNorms=False \
+       -c reduceExposure:pfiCorrection.doEdge=False \
+       -c reduceExposure:pfiCorrection.doFibers=False
+
+The fine layer can be turned off with ``reduceExposure:thetaPhiCorrection.doFine=False``.
 
 Reading them
 ^^^^^^^^^^^^
