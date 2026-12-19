@@ -249,8 +249,8 @@ before any per-exposure adjustment.
 In n, Ne has too few lines:
 the same pair gives a y soften of 0.078 pix on the Ar, Xe and Kr arcs,
 worse than a sky target (0.058 pix), even though every check passes.
-So Ne serves for b and r (and b through the r kernel), but not for n,
-which needs a lamp with more lines there, or the sky.
+
+The best arc lamps as targets are Ne for b (through the r kernel), r and m, and Ar for n.
 
 **Arms.**
 r and m each measure their own kernel.

@@ -73,6 +73,8 @@ Known limitations
   not tested elsewhere.
   The borrowed kernel isn't matched by reference visit or ``doWarp`` in the code;
   the provenance headers record what was used.
+* **Target-line scatter isn't checked.** The checks of ``psfMatchCalibs`` test the median offset
+  of the target lines, not their scatter.
 * **Reference sharpness.** The reference is used as the source whatever its focus
   (:ref:`psfMatchCalibsSharpness`).
 * **imagePsf inputs.** Dense and sparse arcs are combined on the assumption that the
