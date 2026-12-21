@@ -21,8 +21,6 @@ Results not yet shown
   to 0.03 pix in y in b and r and 0.08 pix in n,
   about half the scatter of the original reduction of the same arcs.
   That test belongs in :doc:`run26`.
-* **Cost.** Run times are given per step (:doc:`running`), but not the total for a run,
-  nor the per-exposure cost of the trace correction in ``reduceExposure``.
 * **Science-ready spectra.** The Run 26 reductions were made without fiberNorms or skyNorms,
   and ``pfsMerged`` wasn't made.
   Whether the fiberNorms need to be re-measured with the propagated calibrations
@@ -90,6 +88,8 @@ Known limitations
   (PIPE2D-2064) could check this for Run 30.
 * **Epochs.** Chosen from ``W_SHEXDT`` and local noon; the focus measurement (PIPE2D-2064)
   gives fewer and better epochs, and finds focus changes without a hexapod move.
+* **Cost of the trace correction** in ``reduceExposure``: about 8 s per camera-visit
+  (:doc:`running`); it could be computed once per epoch.
 * **Sky-line reference wavelengths** have per-line errors (0.5--1.8 km/s rms in m and n)
   that could be corrected in the line list.
 * **Per-fiber slit offsets** differ between Run 30 and Run 26 (0.3--1 km/s rms);

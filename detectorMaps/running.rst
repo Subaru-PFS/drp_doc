@@ -244,3 +244,36 @@ and re-measuring them from the Run 26 quartzes would make the quartz-flux test c
 Without fiberNorms, ``pfsMerged`` isn't useful, so ``mergeArms`` wasn't run.
 Whether the fiberNorms need to be re-measured with the propagated calibrations
 remains to be determined.
+
+
+Cost
+----
+
+CPU time, from the task logs of the December runs
+(the trace correction was timed on a laptop):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 35 35
+
+   * - Step
+     - CPU time
+     - Notes
+   * - Fit the detectorMaps (all 16 cameras)
+     - About 9 hours
+     - ``measureCentroids`` 5 hours (about 40 s per camera-visit);
+       ``fitDetectorMap`` 4 hours (8--20 minutes per camera)
+   * - ``psfMatchCalibs`` (one epoch, all 16 cameras)
+     - About 1.5 hours
+     - 4 (b) to 9 (n) minutes per camera;
+       16 epochs for Run 26 is about 24 hours
+   * - Trace correction in ``reduceExposure``
+     - About 8 s per camera-visit
+     - Almost all in building the correction grid from the PSF;
+       for Run 26 (7700 camera-visits) about 17 hours
+
+With ``-j 50``, the wall time is set by the slowest quanta:
+about 20 minutes for the slowest ``fitDetectorMap``,
+and about 10 minutes for a psfMatch epoch (the b job waits for r; n takes as long).
+The correction grid depends only on the PSF and the trace positions,
+so it could be computed once per epoch rather than per exposure.
