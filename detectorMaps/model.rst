@@ -159,6 +159,11 @@ adding more quartz exposures to a detectorMap fit
 made the fit *worse*.
 More data should not make a fit worse,
 so this indicated a problem with the model or the fitting.
+With the changes below, the same Run 26 sequence, with all its quartzes at default weights,
+gives fits comparable to those of Run 30;
+the quartz traces of each exposure lie within 0.006 pix of the fitted map.
+The exceptions are n4 and n2, from their propagated imagePsfs,
+and b1, which shifted between the arc exposures (:doc:`openItems`).
 The fixes are listed below, roughly in order of importance.
 
 **x and y are fit separately.**
@@ -333,7 +338,8 @@ on realizations of the PSF
 and interpolated.
 Where the PSF model is unreliable
 (rows beyond those covered by its candidates,
-or where the core of the model has significantly negative pixels),
+where the core of the model has significantly negative pixels,
+or where the correction is implausibly large),
 the correction is interpolated from the reliable grid points.
 For r1, this reduces the rms of the arc-line x residuals about the traces
 from 0.010 to 0.0075 pix.

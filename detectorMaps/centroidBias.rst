@@ -164,7 +164,9 @@ Grid points where the PSF model is unreliable are replaced by interpolation:
 rows beyond those covered by the PSF model's candidates (``psfRestrictRows``),
 and points where the core of the model has pixels more negative than 2% of its peak
 (``psfMaxCoreNegativity``; e.g., at the top of m1,
-where the line-peak estimate would otherwise jump by up to 0.5 pix).
+where the line-peak estimate would otherwise jump by up to 0.5 pix),
+and points where the correction is larger than 0.2 pix (``psfMaxCorrection``),
+which come from a broken PSF model (real corrections are a few hundredths of a pixel).
 The grid and its interpolation are held in a ``TracePeakCorrection`` object,
 which is constructed by ``CentroidTracesTask`` from the PSF and detectorMap
 and evaluated at each trace point.

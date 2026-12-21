@@ -11,8 +11,6 @@ Results not yet shown
 
 * **Before and after.** The tables compare the propagated calibrations with nothing:
   there is no column for master or for the production reduction.
-* **The ticket's own case.** The nine-quartz Run 26 detectorMap fit,
-  which motivated PIPE2D-1823, isn't shown.
 * **Current fits.** The fits, figures and tables of :doc:`quality`,
   and the Run 26 demonstration (:doc:`run26`),
   were made with the code of November, before the trace correction
@@ -44,6 +42,18 @@ Failed checks not investigated
   the n arm hasn't been characterized as thoroughly as the others.
 * SM4 at e12: a jump of about 2.3 pix in y in every arm,
   at the same time as a step of about 0.09 mm in the slit focus (:doc:`focus`).
+* Run 26 fit with all the quartzes (:doc:`model`):
+
+  * n4: the propagated imagePsf fails at the top of the detector,
+    giving trace corrections of up to 2.5 pix that the detector correction absorbed
+    (moving the map by up to 0.4 pix in x there).
+    The trace correction now rejects corrections beyond 0.2 pix (:doc:`centroidBias`),
+    but the psfMatch checks, which test medians, didn't flag it.
+  * n2: traces on the arc exposures are offset by -0.10 to -0.12 pix from the lines,
+    as flagged by ``TARGET_TRACE_DX`` in psfMatch,
+    and the quartz traces scatter more than in the other n cameras (0.023 against 0.013--0.015 pix).
+  * b1: shifts of up to 0.03 pix in x and 0.06 pix in y between arc exposures
+    (not seen in b2), so its line residuals are worse than in Run 30.
 
 
 Known limitations
@@ -57,8 +67,9 @@ Known limitations
 * **Order of the per-exposure adjustment.** Order 0, for the sake of the b arm
   (:doc:`model`); a better choice depends on the disperser state (PIPE2D-2075).
 * **Near-degenerate y fit in b.** The smallest eigenvalue of the y fit in b is close to the
-  truncation threshold; the solver now warns when it truncates, but how often it does on real
-  data hasn't been checked.
+  truncation threshold; the y fit truncates to rank 38 of 39 in every iteration
+  for every b camera in Run 30 and Run 26 (smallest eigenvalue 0.48--0.79 of the cutoff),
+  and in no other arm.
 * **Detector correction.** Incomplete on the larger bumps at the edges of the CCDs;
   only partly common to r and m in the interior;
   the independently fit right-CCD transforms of r and m differ by up to 0.16 pix in x and 0.28 pix in y
