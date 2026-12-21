@@ -85,6 +85,8 @@ Known limitations
   a psfMatch job must not be re-run into its existing output collection.
   The certify scripts now refuse superseded datasets and select with ``--id``,
   and whether the trace correction was applied is recorded (``psfCorrected``).
+* **Line rejection.** The fit rejects 9--28% of the good arc lines (most in r; :doc:`quality`),
+  as outliers or as bad reference lines; which, and why so many, hasn't been examined.
 * **Target-line scatter isn't checked.** The checks of ``psfMatchCalibs`` test the median offset
   of the target lines, not their scatter.
 * **Reference sharpness.** The reference is used as the source whatever its focus

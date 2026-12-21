@@ -34,7 +34,8 @@ y includes only the arc lines.
    The y soften is also converted to a velocity.
    x combines the traces and the lines, and is dominated by the traces.
    "Traces" and "Lines" are the numbers of trace points and arc lines remaining in the final fit,
-   after clipping, excluding the 10% reserved from the fit.
+   excluding the 10% reserved from the fit and those rejected
+   (for b1, 81 thousand good lines, of which 7 thousand were reserved and 10 thousand rejected).
    :header-rows: 1
    :widths: 10 11 11 11 11 13 12 12
 
@@ -207,10 +208,16 @@ and in y, 0.026--0.031 pix for b, r and m, and 0.051--0.055 pix for n.
 The robust rms of the lines reserved from the fit is the same as that of the lines used (to within 0.002 pix),
 so the fit is not overfitting.
 But the reserved statistics reported by the fit are clipped as the used ones are,
-and the soften depends on the clip:
-the y soften of all the reserved lines, unclipped (``reservedAll*`` in the task metadata),
+and the soften depends on the rejection,
+which removes much more of the lines than of the traces:
+9--15% of the good lines (not reserved) in b, 17--28% in r, 17--23% in m and 11--14% in n,
+against 0.1--0.4% of the trace points in b and r, 0.6--1.1% in n and 1.0--1.6% in m.
+The lines are rejected both as individual outliers (4σ)
+and as whole reference lines whose median residual departs from the others (``doRejectBadLines``);
+the fit doesn't record the split.
+The y soften of all the reserved lines, unclipped (``reservedAll*`` in the task metadata),
 is 0.02--0.09 pix in b, m and n, and 0.19--0.21 pix in r (against 0.010--0.015 clipped),
-so a few lines in r are far off.
+so some of the lines the rejection removes in r are far off.
 
 * **x:** the median offset of each camera is within ±0.006 pix.
   b and n are mostly noise and per-line bands,
