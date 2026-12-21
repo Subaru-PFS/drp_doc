@@ -210,7 +210,7 @@ so the fit is not overfitting.
 But the reserved statistics reported by the fit are clipped as the used ones are,
 and the soften depends on the rejection,
 which removes much more of the lines than of the traces:
-9--15% of the good lines (not reserved) in b, 17--28% in r, 17--23% in m and 11--14% in n,
+9--15% of the good lines (not reserved) in b, 17--28% in r, 17--23% in m and 11--13% in n,
 against 0.1--0.4% of the trace points in b and r, 0.6--1.1% in n and 1.0--1.6% in m.
 The lines are rejected both as individual outliers (4σ)
 and as whole reference lines whose median residual departs from the others (``doRejectBadLines``);
