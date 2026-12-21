@@ -249,15 +249,17 @@ remains to be determined.
 Cost
 ----
 
-CPU time, from the task logs of the December runs
-(the trace correction was timed on a laptop):
+The times below are summed over the quanta of each step,
+from the task logs of the December runs on the server
+(each quantum runs in one process; the times are its elapsed time while running under ``-j 50``).
+The trace correction was timed on a laptop.
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 35 35
+   :widths: 25 20 55
 
    * - Step
-     - CPU time
+     - Summed time
      - Notes
    * - Fit the detectorMaps (all 16 cameras)
      - About 9 hours
@@ -272,8 +274,26 @@ CPU time, from the task logs of the December runs
      - Almost all in building the correction grid from the PSF;
        for Run 26 (7700 camera-visits) about 17 hours
 
-With ``-j 50``, the wall time is set by the slowest quanta:
-about 20 minutes for the slowest ``fitDetectorMap``,
-and about 10 minutes for a psfMatch epoch (the b job waits for r; n takes as long).
+How far parallel processing (``-j``) reduces the wall time depends on the number of quanta:
+
+* **detectorMap fit:** ``measureCentroids`` has one quantum per camera-visit
+  (432 for Run 30), so it divides among the processes (about 6 minutes with ``-j 50``);
+  ``fitDetectorMap`` has only one quantum per camera,
+  so no more than 16 processes help, and the wall time is at least that of the slowest camera
+  (about 20 minutes, r).
+  The fit therefore takes about 30 minutes with ``-j 16`` or more,
+  but about 9 hours in one process.
+* **psfMatchCalibs:** one quantum per camera, 4 per job,
+  and the b job has to wait for the r job.
+  An epoch takes about 10 minutes (r then b, with n taking as long) given 8 or more processes;
+  the epochs are independent,
+  so all 16 Run 26 epochs (64 quanta) take about 10--20 minutes given 64 processes,
+  or about 24 hours in one.
+* **Trace correction:** it adds to each ``reduceExposure`` quantum (one per camera-visit),
+  so it divides among the processes like the rest of the reduction:
+  about 20 minutes of wall time for Run 26 with ``-j 50``.
+
+Running many processes at once may slow each one (memory and I/O),
+which the summed times include for ``-j 50`` but which hasn't been measured separately.
 The correction grid depends only on the PSF and the trace positions,
 so it could be computed once per epoch rather than per exposure.
