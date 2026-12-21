@@ -14,7 +14,7 @@ trace residuals at the trace's fiberId and row (``getXCenter``). Writes:
 
 Example::
 
-    python compareTraceResiduals.py /work/datastore u/price/pipe2d-1823/20261116-detectorMap r 1 figures
+    python compareTraceResiduals.py /work/datastore u/price/pipe2d-1823/20261218-detectorMap30 r 1 figures
 """
 
 import argparse
