@@ -342,7 +342,7 @@ where the core of the model has significantly negative pixels,
 or where the correction is implausibly large),
 the correction is interpolated from the reliable grid points.
 For r1, this reduces the rms of the arc-line x residuals about the traces
-from 0.010 to 0.0075 pix.
+from 0.010 to 0.008 pix (:doc:`quality`).
 The correction is used wherever traces are measured:
 in the detectorMap fit, the per-exposure adjustment (``reduceExposure``)
 and ``psfMatchCalibs``.

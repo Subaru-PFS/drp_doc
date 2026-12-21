@@ -44,9 +44,9 @@ so the same tools can be used for later runs.
 We demonstrate the system on the reprocessing of Run 26 (January 2026),
 using calibrations made in Run 30 (September 2026),
 in :doc:`run26`.
-That demonstration, and the fits in :doc:`quality`,
-were made with the code as it was in November 2026,
-before the trace centroids were corrected to the frame of the line peaks;
+That demonstration was made with the code as it was in November 2026,
+before the trace centroids were corrected to the frame of the line peaks
+(the fits in :doc:`quality` are with the current code);
 the open items are collected in :doc:`openItems`.
 
 .. _PIPE2D-1823: https://pfs-jira.naoj.org/jira/browse/PIPE2D-1823

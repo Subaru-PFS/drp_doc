@@ -11,13 +11,10 @@ Results not yet shown
 
 * **Before and after.** The tables compare the propagated calibrations with nothing:
   there is no column for master or for the production reduction.
-* **Current fits.** The fits, figures and tables of :doc:`quality`,
-  and the Run 26 demonstration (:doc:`run26`),
-  were made with the code of November, before the trace correction
-  (:ref:`traceCorrection`) and the later changes.
-  Fits with the correction (8 December) agree with :numref:`tableDetectorMapFits` to about 10%,
-  and a re-run of one Run 26 epoch with the correction agrees within 0.02 pix,
-  but the chapters haven't been updated.
+* **Current code for Run 26.** The Run 26 demonstration (:doc:`run26`)
+  was made with the code of November, before the trace correction
+  (:ref:`traceCorrection`) and the later changes;
+  a re-run of one Run 26 epoch with the correction agrees within 0.02 pix.
   The propagated imagePsf wasn't certified or used in the demonstration.
 * **A test against arcs.** Run 26 has arcs (:doc:`psfMatchCalibs`).
   In the review, the arcs at the end of the run fell on the propagated maps
@@ -74,8 +71,8 @@ Known limitations
   only partly common to r and m in the interior;
   the independently fit right-CCD transforms of r and m differ by up to 0.16 pix in x and 0.28 pix in y
   (:doc:`model`, :doc:`quality`).
-* **Offset between lines and traces in m** of about +0.02 pix (:doc:`quality`);
-  whether the trace correction removes it hasn't been checked.
+* **Offset between lines and traces in r and m:** reduced by the trace correction
+  to about ±0.01--0.02 pix in the corners (:doc:`quality`), but not removed.
 * **Trace correction.** Neglects the slope of the trace,
   the variation of the PSF over its height, and the light of neighboring fibers;
   none quantified (:doc:`centroidBias`).
@@ -103,9 +100,8 @@ Known limitations
 Presentation
 ------------
 
-* Color scales saturate in several maps
-  (:numref:`figResidualsDx`, :numref:`figResidualsDy`, and the n and b2 panels in :doc:`run26`),
-  and the 128 pix bins hide the edge features.
+* Color scales saturate in the n and b2 panels in :doc:`run26`,
+  and the 128 pix bins of :numref:`figResidualsDx` and :numref:`figResidualsDy` hide the edge features.
 * :numref:`figCentroidBiasData` is in millipixels on a ±250 scale for values within ±50,
   in a different style from the other figures,
   and has a row of bins near y = 900 at -100 millipixels or beyond that isn't explained.

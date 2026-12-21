@@ -63,7 +63,7 @@ The x residuals of the arc lines (at their fiberId and wavelength)
 and of the traces (at their fiberId and row)
 are binned in the same way, along with their difference (lines minus traces).
 The traces should be flat,
-and the difference should be small (an rms of about 0.0075 pix over the bins for r1).
+and the difference should be small (an rms of about 0.008 pix over the bins for r1).
 A large-scale difference (up to about 0.03 pix before the correction)
 is an offset between lines and traces that comes from the way the two are centroided,
 not from the model (:ref:`the offset between lines and traces <lineTraceOffset>`).
