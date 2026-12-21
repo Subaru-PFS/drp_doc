@@ -79,6 +79,12 @@ Known limitations
   not tested elsewhere.
   The borrowed kernel isn't matched by reference visit or ``doWarp`` in the code;
   the provenance headers record what was used.
+* **Conditions enforced only by the documentation** (:doc:`running`):
+  psfMatch must not see the propagated calibs;
+  a camera without a calib in our collection falls back to the production calibs without an error;
+  a psfMatch job must not be re-run into its existing output collection.
+  The certify scripts now refuse superseded datasets and select with ``--id``,
+  and whether the trace correction was applied is recorded (``psfCorrected``).
 * **Target-line scatter isn't checked.** The checks of ``psfMatchCalibs`` test the median offset
   of the target lines, not their scatter.
 * **Reference sharpness.** The reference is used as the source whatever its focus
@@ -102,6 +108,3 @@ Presentation
 
 * Color scales saturate in the n and b2 panels in :doc:`run26`,
   and the 128 pix bins of :numref:`figResidualsDx` and :numref:`figResidualsDy` hide the edge features.
-* :numref:`figCentroidBiasData` is in millipixels on a ±250 scale for values within ±50,
-  in a different style from the other figures,
-  and has a row of bins near y = 900 at -100 millipixels or beyond that isn't explained.

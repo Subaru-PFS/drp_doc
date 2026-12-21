@@ -127,7 +127,7 @@ Peak-to-centroid bias
 
 The bias can be measured directly on the arc lines of a sparse ("shaka") arc,
 as the ``SdssCentroid`` position minus the flux-weighted first moment of each line,
-averaged in bins over the detector (:numref:`figCentroidBiasData`).
+as the median in bins over the detector (:numref:`figCentroidBiasData`).
 It should have a size and pattern over the detector comparable to that calculated from the imagePsf.
 
 The change in the bias for a psfMatch job can be mapped over the detector

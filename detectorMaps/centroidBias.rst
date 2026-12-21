@@ -96,10 +96,11 @@ that calculated from the imagePsf.
 
    Difference between the position measured by ``SdssCentroid`` and the flux-weighted
    first moment of each arc line (over the line's footprint),
-   averaged in bins, for r1 (visit 149263, a shaka Ne arc).
+   for r1 (visit 149263, a shaka Ne arc): the median in bins of about 340 × 350 pix.
    Gray bins have fewer than 20 lines.
    The first moment of an individual line is noisy,
-   so only the averages are meaningful.
+   and a few lines (e.g., near y = 940) have offsets of up to -0.12 pix in y,
+   so the median is used rather than the mean.
 
 calculatePeakToCentroidBias
 ---------------------------

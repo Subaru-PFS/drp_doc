@@ -15,6 +15,8 @@ Each script's docstring has an example command.
   and their difference, for a single camera.
 - `plotBiasChange.py`: centroid shift, change in peak-to-centroid bias, and peak shift over the detector
   for a `psfMatchKernel` and the reference `imagePsf_forVisit` (needs `setup cp_pipe`).
+- `plotCentroidBiasData.py`: the peak-to-centroid bias measured from arc lines (median in bins),
+  from the per-line differences written by `centroid_bias_from_data.py`.
 - `plotPsfMatchQa.py`: psfMatch shifts and target-check soften values,
   from the `psfMatchCalibs_log` datasets of the psfMatchCalibs output collections.
 

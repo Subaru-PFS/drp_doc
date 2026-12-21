@@ -531,3 +531,13 @@ Conclusions
 7. Several checks failed and haven't been investigated
    (n3 reproduction, b1--b4 in e09, n trace soften).
    All the open items are collected in :doc:`openItems`.
+8. Against the goal (positions good to a few hundredths of a pixel
+   over the whole detector, for every exposure; :doc:`introduction`):
+   x meets it (90th percentile of the sky-line soften over visits at most 0.033 pix),
+   and so does y in r (at most 0.033 pix).
+   y doesn't, for every exposure, in the other arms:
+   the 90th percentile is 0.05--0.06 pix in m, 0.05--0.08 pix in n (0.08 in n3),
+   and 0.08--0.11 pix in b (3--4 km/s), where the few sky lines are all redward of 557 nm,
+   so most of the b detector isn't tested by them.
+   Part of the y soften in m and n comes from the sky-line reference wavelengths (conclusion 2),
+   and the soften values are lower limits.
