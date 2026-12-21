@@ -1,21 +1,15 @@
 .. PFS 2D Pipeline: detectorMaps master file
 
-detectorMaps and Focus Changes
-==============================
+Reprocessing runs with focus changes
+====================================
 
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
 
    introduction
-   model
-   quality
-   focus
-   fitImagePsf
-   centroidBias
-   psfMatch
-   psfMatchCalibs
-   running
-   validation
+   building
+   propagating
+   checks
    run26
-   openItems
+   howItWorks
