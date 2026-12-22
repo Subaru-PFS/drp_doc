@@ -139,8 +139,9 @@ A fiber whose factor can't be calculated
 gets a factor of 1 and keeps the other terms of the PFI correction;
 the number of such fibers is recorded in the ``thetaPhiCorrection`` task metadata (``numNoCorrection``).
 A fiber with no fine layer gets only the smooth one.
-The m arm uses the r arm's :math:`\alpha` (``thetaPhiCorrection.armAlias``) and has no fine layer;
+The m arm uses the r arm's :math:`\alpha` (``thetaPhiCorrection.armAlias``);
 an arm with no :math:`\alpha` at all is not corrected (with a warning).
+Only r has a fine layer so far (:ref:`thetaphi-fine`).
 
 :math:`\delta_\mathrm{run}` comes from the ``thetaPhiHome_calib`` certified for the exposure's date:
 each run's :math:`\delta` is certified from the run's first night until the next run's,
@@ -188,6 +189,9 @@ all cross terms with :math:`m_k + n_k \le 3` and the pure terms up to the second
 20 coefficients per fiber.
 The file lists the basis explicitly (its ``BASIS`` table),
 so a model with a different basis needs no new code.
+The basis may also include a ramp in :math:`\theta` (``lin``: :math:`\theta/360` with :math:`\theta` unwrapped,
+``THETA_RAMP``), which would let :math:`\theta` and :math:`\theta + 360°` differ;
+the current model doesn't use it.
 
 The coefficients are fitted to quartz exposures taken while the cobras scan their patrol regions
 (the theta/phi scans: :math:`\phi` scans at a few :math:`\theta`, and :math:`\theta` scans at a few :math:`\phi`),
@@ -199,17 +203,21 @@ Points closer than 1.2 mm to a black spot are not fitted.
 ^^^^^^^^^^^^^^
 
 A cobraHome exposure's throughput differs from the smooth surface at home
-by :math:`\delta`, about 0.2% rms over the fibers;
-it repeats between runs to about 0.14%.
-It is the cobraHome state (both arms against their stops), not a feature of the patrol region:
-converged positions near home don't share it,
-and one test, with :math:`\theta` at its stop but :math:`\phi` converged,
-suggests that each stop contributes about half of it.
+by :math:`\delta`, about 0.2% rms over the fibers.
+It is the cobraHome state, with :math:`\theta` driven into its stop,
+not a feature of the patrol region:
+quartz points with :math:`\phi` at its stop and :math:`\theta` elsewhere lie on the surface,
+and converged positions near home on the sky don't share it.
+In that state the fiber also sits 60–70 µm from where its angles put it,
+but that displacement along the surface explains only about 5% of :math:`\delta`;
+whatever displaces the fiber at the stop, probably tilting it too, does the rest.
 The ``fiberNorms`` are measured in this state, so every other position is divided by :math:`1 + \delta`.
 
-:math:`\delta` changes from run to run while the smooth model doesn't,
+:math:`\delta` changes from run to run (by 0.048% rms beyond the noise,
+and by 1.5–19% in a few fibers when dust arrives on or leaves the home position)
+while the smooth model doesn't,
 so it is a calibration of its own, ``thetaPhiHome_calib``, one per run,
-fitted together with the smooth model and usable only with it:
+measured against one smooth model and usable only with it:
 each records the ``modelId`` of the model it was measured against.
 The current files (written 2026-12-15) cover Runs 26, 28, 29 and 30;
 Run 31 had no scans, and uses Run 30's.
@@ -220,8 +228,10 @@ Run 31 had no scans, and uses Run 30's.
 The model is measured with quartz light.
 The sky sees most but not all of it:
 within each fiber, the sky's variation with position is 0.95 (continuum) or 0.89 (sky lines) times the quartz's.
-A single :math:`\alpha` per arm is applied to everything;
-splitting lines from continuum would need a model of the sky spectrum in the correction.
+A single :math:`\alpha` per arm is applied to everything
+(in the current file, 0.93 for r and 0.95 for b);
+splitting lines from continuum would need a model of the sky spectrum in the correction,
+and would gain at most 0.11% (lines) and 0.045% (continuum).
 
 How well does it work?
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -241,12 +251,23 @@ The physical picture
 ^^^^^^^^^^^^^^^^^^^^
 
 After the smooth model, each fiber still has structure that repeats when its cobra returns to the same place:
-two visits of a fiber at the same position on different nights correlate at about 0.56,
-on scales of about 2° and, more broadly, 15–20°.
-It is mostly the fiber's own:
-a different fiber at the same place on the focal plane shares only 0.2–0.3 of it.
-It is stable for months, though it changed during and after Run 26 (2026-01).
-The cobras' small bearings, bending the fibers, would explain it.
+two visits of a fiber at the same position on different nights correlate at about 0.56.
+On the focal plane it is mostly dips, 0.1–0.3 mm across:
+the correlation falls from 0.55–0.60 at the same place to 0.4 at 0.05 mm, and to zero by 1 mm,
+the same in every run and for every fiber design.
+
+Most of it is dust on the field element, about 0.5 mm in front of the fibers.
+In the quartz scans, beyond 0.15 mm a different fiber at the same place sees as much of it as the fiber itself;
+within 0.1–0.15 mm the fiber itself sees more
+(0.8 against 0.35–0.45 for other fibers within 50 µm), a part of its own whose cause is unknown.
+It is not the cobras' bearings: there is no excess along lines of constant :math:`\theta` or :math:`\phi`.
+Sky and quartz see the same dust, down to dips of about −2%;
+the deepest quartz dips (below −2.5%) are only about a fifth as deep on the sky.
+
+It is stable for months.
+It changed during and after Run 26 (2026-01), when dust moved;
+since then, apart from about 40 unresolved spots that changed by 0.5–1.3%,
+a run's own layer and the other runs' agree within their errors.
 
 The model
 ^^^^^^^^^
@@ -257,7 +278,8 @@ fine (about 2° in both :math:`\theta` and :math:`\phi`) and broad (about 20° b
 with :math:`\theta` differences wrapped.
 It is trained on the sky's residuals from the smooth model,
 at converged cobra positions (not cobraHome),
-pooled over the runs since the last break.
+pooled over all the runs since the last break, and refitted each run with the new run's data added
+(:ref:`thetaphi-running`).
 Its mean anywhere is
 
 .. math::
@@ -274,7 +296,7 @@ it is refused with any other.
 **It is the sky's correction, applied to all light.**
 Quartz light shares only about a quarter of the sky's fine structure,
 so for quartz the correction is wrong by about 0.07% rms (0.10% close to the training points).
-It is 1 at home, so the ``fiberNorms`` are unaffected.
+It is 1 at home, where the flats are taken, so the ``fiberNorms`` are unaffected.
 
 How well does it work?
 ^^^^^^^^^^^^^^^^^^^^^^
@@ -285,7 +307,13 @@ and 22% of the variance of each fiber's nightly offset (0.208 → 0.184% rms).
 It works where the fiber has been before:
 it removes 42% where a training point lies within half a fine length scale,
 and 10% where none lies within two (where only the broad term helps).
-Its value grows with the number of nights.
+Its value grows with the number of nights,
+and pooling runs helps:
+each run is predicted better from all runs' other nights (27–39% of the variance removed)
+than from its own run's (22–37%).
+
+In b, noise dominates (0.95% rms per visit, 0.81% of it noise),
+and a layer removes only about 6% per visit, so none is made yet.
 
 Each run, the layer is tested against the new data
 (the repeat correlation against the previous run, ``REPEAT_CORR``);
@@ -306,10 +334,26 @@ Making the calibrations
 For now the calibrations are written by a script from the analysis code that fits them
 (the smooth model from the theta/phi scans; the fine layer from the sky);
 a pipeline task to fit them will follow.
-They are certified like other calibrations,
-the smooth model per epoch (it is stable for at least a year),
-and :math:`\delta` and the fine layer per run,
-each certified alongside the smooth model it was fitted against.
+They are certified like other calibrations:
+
+* **The smooth model** when a break is seen (dust moving, cleaning, hardware work);
+  it is stable for at least a year.
+  A new model needs a new :math:`\delta` and fine layer fitted against it.
+* **Each run, a** :math:`\delta` **and a fine layer**, certified together.
+  :math:`\delta` comes from the run's home quartzes, tied to the surface by a short theta/phi scan on some nights;
+  a run with no scans keeps the previous run's.
+  The fine layer adds the run's sky data to all the runs since the last break and is refitted;
+  runs half a year or more old are weighted down
+  (their same-place correlation with the newest run is about a quarter lower).
+  The previous run's layer serves the first nights of a new run until the new one is certified.
+  The repeat correlation against the previous runs (``REPEAT_CORR``) decides whether there has been a break,
+  and so where the pool starts.
+
+The data:
+the theta/phi quartz scans (rotator at 0, at the zenith; broken cobras should be disabled while scanning);
+the nightly home quartzes as references, from the 30 s exposures only
+(the 12 s dot-roach exposures are windowed and differ by a fixed pattern);
+and the raw ``skyNorms`` of every visit, from SKY fibers and SCIENCE fibers off bright targets.
 
 Applying them
 ^^^^^^^^^^^^^
@@ -443,8 +487,12 @@ Known limitations
   (about 0.02% for a typical fiber, more for the few with a large :math:`\delta`);
   the fine layer absorbs this where it has data.
   It is not understood, and is being investigated with converged quartz exposures at small :math:`\phi`.
-* :math:`\delta` is measured from the quartz scans with :math:`\phi` at its stop near home;
-  the sky sees only about 0.8 of it.
+* The sky sees only about 0.8 of :math:`\delta` (measured with quartz); the cause is unknown.
+  Fibers normalized with only :math:`\phi` sent home would need no :math:`\delta`.
+* The deepest dips in the quartz scans are about five times deeper than on the sky.
+  The fine layer follows the sky; why they differ is not yet understood
+  (`ENG_DATA-2 <https://pfs-jira.naoj.org/jira/browse/ENG_DATA-2>`_ will look at them in twilight).
+* There is no fine layer for b or m yet, and :math:`\alpha` is one number per arm.
 * The fine layer helps only where a fiber has been before;
   elsewhere it reverts to zero (its broad term apart).
 * For quartz light the fine layer is wrong by about 0.07% rms (it is the sky's correction).
