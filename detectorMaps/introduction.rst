@@ -1,7 +1,7 @@
 Introduction
 ============
 
-Reader: the Calib Czar, who builds the calibrations used to reduce PFS data,
+The audience of this document is someone who desires to build the calibrations used to reduce PFS data,
 and is familiar with ``pipetask``, butler collections, the certify scripts and validity ranges.
 
 .. warning::
@@ -10,11 +10,11 @@ and is familiar with ``pipetask``, butler collections, the certify scripts and v
    ``reduceExposure`` (and every other task that measures traces) corrects the trace positions
    using the imagePsf of the exposure, and fails if none is certified for it.
    This applies to all runs, not only those reprocessed as described here.
-   Where no imagePsf is available, disable the correction::
+   Where no imagePsf is available, disable the correction, e.g.::
 
        -c reduceExposure:centroidTraces.doCorrectPsf=False
 
-   The traces are then offset from the detectorMap by up to a few hundredths of a pixel
+   The traces are then offset from the arc lines by up to a few hundredths of a pixel
    (see :ref:`traceCorrection`).
 
 Up to and including Run 28, the focus of the spectrograph modules changed during each run:
@@ -23,7 +23,7 @@ A change in focus moves the traces and lines by up to a few tenths of a pixel,
 in a pattern over the detector that the per-exposure adjustment of the detectorMap
 (a constant offset) can't follow,
 and changes the PSF, so the fiberProfiles no longer match the data.
-The calibrations made at the start of such a run are therefore wrong for much of it.
+The calibrations made at the start of such a run therefore don't match the rest of the run.
 
 This document describes how to reprocess such a run:
 build calibrations in a later run whose focus is stable (the *reference run*),
@@ -32,17 +32,17 @@ The propagation measures the change in the PSF between an exposure at the refere
 and an exposure in the epoch,
 and uses it to make a detectorMap, fiberProfiles and imagePsf for the epoch
 (:doc:`howItWorks`).
-From Run 29 on, the focus is stable, and the data are reduced without propagation.
+From Run 29 on, the focus is stable, and the data may be reduced without propagation.
 
 The steps are:
 
 1. **Build the reference calibrations** (:doc:`building`):
-   the imagePsf, then the detectorMap, then (ideally) the fiberProfiles.
+   the imagePsf, then the detectorMap, then the fiberProfiles.
 2. **Identify the epochs** of the run being reprocessed,
    and choose a target exposure for each (:doc:`propagating`).
 3. **Propagate** the reference calibrations to each epoch with ``psfMatchCalibs``,
    check the results, and certify them for the epoch.
-4. **Check the calibration lookup** with ``checkCalibLookup.py``, and reduce.
+4. **Check the calibration lookup** with ``checkCalibLookup.py``, and reduce the science exposures.
 5. **Evaluate** the reductions with the tests of :doc:`checks`,
    comparing with the values found for Run 26 (:doc:`run26`).
 
@@ -85,7 +85,7 @@ Conventions
   the systematic error that, added in quadrature to the measurement errors,
   gives :math:`\chi^2/\mathrm{dof} = 1`.
   The measurement errors of lines and traces are over-estimated (PIPE2D-2056),
-  so the soften is a *lower* limit on the systematic error,
+  so the soften is a *lower* limit on the true systematic error,
   and a soften of zero means only that the errors are at least as large as the scatter.
   This affects x (dominated by traces) much more than y.
   The robust rms, which includes the measurement noise, is an upper limit.
@@ -95,7 +95,7 @@ Terms
 -----
 
 calib detectorMap
-   The detectorMap certified for an exposure (``detectorMap_calib``),
+   The detectorMap certified for calibration (``detectorMap_calib``),
    before the per-exposure adjustment.
 epoch
    A period of constant focus in the run being reprocessed,

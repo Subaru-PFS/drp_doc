@@ -1,7 +1,7 @@
 Checks and expected values
 ==========================
 
-The checks to make at each stage, and the values to expect.
+Here we outline the checks to make at each stage, and the values to expect.
 For the reference calibrations, the Run 30 values are normal.
 Propagated calibrations add some noise;
 the values for Run 26 (:doc:`run26`) show how much.
@@ -110,7 +110,7 @@ Normal structure:
   (see *Lines against traces*, below).
 * y: horizontal bands at the same rows in all four spectrographs
   (up to ±0.08 pix in b and n, ±0.04 pix in m)
-  are errors in the reference wavelengths of the lines, not in the detectorMap.
+  are being investigated (PIPE2D-2069), but are not in the detectorMap.
   Structure that differs between spectrographs is missing model freedom.
 
 **Lines against traces** (:numref:`figTraceResiduals`;

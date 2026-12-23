@@ -16,10 +16,13 @@ From the reference run:
   The m arm has its own sequence;
   the b exposures of the m sequence are shifted slightly relative to those of the r sequence,
   and must be kept out of the b fit;
-* a **shaka Ne arc** for each arm (pfsConfig design ``cobraHome-MOD4_group2``);
+* a **shaka Ne arc** for each arm (e.g., pfsConfig design ``cobraHome-MOD4_group2``);
 * a **dense HgCd arc** for b, since Ne has no strong lines at the blue end of b;
 * **dense Ar and Xe arcs** for n, since Ne has few lines beyond about 1047 nm
   and few at the blue end.
+
+(Shaka HgCd, Ar and Xe arcs would be preferred instead of the dense arcs,
+but not currently available as of Run 31.)
 
 The imagePsf fit combines exposures from either side of the fiberProfiles sequences
 (Run 30's dense arcs come from before them, and its shaka arcs from after),
@@ -55,8 +58,8 @@ Setup (with placeholders for the collections)::
     OUT=<prefix for output collections>
     BEGIN=<start of the reference run's validity, e.g., 2026-08-24T00:00:00>
 
-The reference calibrations are certified with no end date.
-Validity ranges begin at midnight UTC, which is the middle of the day in Hawaii.
+In our example, the reference calibrations will be certified with no end date,
+and the validity ranges will begin at midnight UTC (which is the middle of the day in Hawaii).
 
 
 Fit the imagePsf
@@ -85,7 +88,7 @@ The fit takes 15--30 minutes::
         -j 16
 
 The pipeline includes ``fitImagePsfQa``, which writes the QA plots;
-the ``#fit`` subset omits it.
+adding ``#fit`` to the pipeline omits it.
 Check the results (:ref:`checksImagePsf`),
 then certify the ``imagePsf_candidate`` from the job's RUN (the one under ``$OUT-imagePsf``)::
 
@@ -95,9 +98,8 @@ then certify the ``imagePsf_candidate`` from the job's RUN (the one under ``$OUT
 Fit the detectorMap
 -------------------
 
-The fit takes about 30 minutes with ``-j 16`` or more
-(one quantum per camera; the slowest, r, takes about 20 minutes),
-and about 9 hours in one process::
+The detectorMap fit pipeline takes about 30 minutes with ``-j 16`` or more
+(one quantum per camera)::
 
     pipetask --log-level pfs=INFO run -b $REPO \
         -p '$DRP_STELLA_DIR/pipelines/detectorMap.yaml' \
@@ -108,7 +110,7 @@ and about 9 hours in one process::
         -j 16
 
 ``detectorMap.yaml`` fits the per-fiber slit offsets and the detector correction by default;
-both need the many traces of the detectorMap sequence.
+both use the quartzes of the detectorMap sequence.
 Check the results (:ref:`checksDetectorMap`),
 then certify the ``detectorMap_candidate`` from the job's RUN::
 

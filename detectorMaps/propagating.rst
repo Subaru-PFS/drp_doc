@@ -14,9 +14,8 @@ Identify the epochs
 
 An epoch is a period of constant focus;
 each gets one set of calibrations.
-The focus is constant between hexapod moves, and changes in steps,
-but not every move changes it,
-and it can change without a move.
+The focus is constant between hexapod moves (principally fiberProfile sequences, but other sequences too),
+and changes in steps, but not every hexapod move changes it.
 
 * **Best:** measure the focus of every exposure, and put the epoch boundaries where it changes.
   A change of focus changes the spatial scale of the spectrum,
@@ -63,59 +62,28 @@ Choose the exposures
 --------------------
 
 **Reference.**
-One exposure from the reference run for each arm that measures a kernel (r, m and n),
-at the focus of the reference calibrations.
-It must have the same kind of emission lines as the targets:
-a sky exposure for sky targets, or an arc of the same lamp for arc targets.
-For sky, prefer an "all sky" exposure (fibers on blank sky), which maximizes the uncontaminated fibers.
+One exposure for each arm with emission lines from the reference run for each arm,
+with the instrument in focus.
+An arc makes a better target than sky (more lines, little continuum, no variability),
+if its lamp has enough good lines in the arm: Ne for r and m, Hg for b, and Ar for n.
+
+Arcs aren't always available for every epoch, so a sky exposure is acceptable if it is well exposed.
+Prefer an "all sky" exposure (fibers on blank sky), which maximizes the uncontaminated fibers.
+Because the b arm has few sky lines,
+we can adopt the kernel we measure from the red arm of the same spectrograph for it.
+
 For Run 30: 148258 (all sky, 900 s) for r, b and n;
 150780 (science, 450 s) for m, which has no all-sky exposure;
 and, from the detectorMap sequences, Ne 148324 (b, r and n), Ne 148338 (m) and Ar 148313 for arc targets.
 
 **Targets.**
-For each epoch, one target for r and one for m,
-where the epoch has suitable exposures in that arm:
-
-* Sky targets are science exposures without lamps, of at least 100 s,
-  excluding engineering exposures (focus sweeps, raster scans)
-  and exposures on the fibers-at-home design.
-  Prefer, in order: those with the most spectrographs;
-  the program (SSP_CO, SSP_GE, others, then SSP_GA);
-  and the longest exposure.
-
-  The run logs give the program, lamps, design and purpose of each exposure.
-* An arc makes a better target than sky (more lines, little continuum, no variability),
-  if its lamp has enough lines in the arm:
-  Ne for r, m (and so b), and Ar for n.
-  In Run 26, a Ne target predicted the lines of the other lamps to 0.003 pix in x
-  and 0.02--0.03 pix in y in b and r.
-  Ne is a poor target for n (y soften 0.078 pix, against 0.058 pix for a sky target).
-  Most early runs don't have arcs in every epoch.
-* For each camera, an epoch without a suitable target
-  (including a target that lacks that spectrograph) borrows the calibrations
-  of the nearest epoch in time that has one,
-  so that the validity ranges are contiguous and don't overlap.
-
-**Arms.**
-r, m and n each measure their own kernel.
-For n, Run 26 used the sky target and reference of the epoch's primary red arm
-(r if the epoch has an r target, otherwise m);
-where r has a Ne arc target, give n a sky or Ar target instead.
-b has too few sky lines to measure a kernel,
-so it uses the kernel of the primary red arm,
-with the same target and reference.
+For each epoch, choose a matching target exposure within the epoch.
+It must have the same kind of emission lines as the targets:
+a sky exposure for sky targets, or an arc of the same lamp for arc targets.
 
 
 Run the jobs
 ------------
-
-.. warning::
-
-   The inputs to ``psfMatchCalibs`` must not include the propagated calibrations (``$CALIBS`` below).
-   The target is warped using its calib detectorMap,
-   which must be the one certified for the target's data originally
-   (the production calibration, in ``PFS/defaults``),
-   so that the remaining change is small enough for the kernel to represent.
 
 Setup, following :doc:`building`::
 
@@ -124,7 +92,7 @@ Setup, following :doc:`building`::
     PIPELINE='$DRP_STELLA_DIR/pipelines/psfMatchCalibs.yaml'
 
 Each job processes two visits (the target and the reference) for one arm.
-``referenceIsLater=True`` says that the reference is the later visit,
+``referenceIsLater=True`` says that the reference is the later visit (larger visit number),
 as it always is when reprocessing an earlier run.
 Run r, m and n, then b with the r job's output added to the inputs.
 For example, for epoch e08 of Run 26 (target 137866 for r, b and n; 137905 for m)::
@@ -171,11 +139,11 @@ Check each job (:ref:`checksPsfMatch`) before certifying it.
 Certify
 -------
 
-Certify all three outputs of each job for the validity range of its epoch,
-or of all the epochs that borrow its calibrations,
+Certify all three outputs (detectorMaps, fiberProfiles, imagePsfs) of each job
+for the validity range of its epoch (or of all the epochs that borrow its calibrations),
 selecting the job's arm with ``--id``
-(the b job's output chain includes the r job's outputs, which would otherwise be certified again).
-For the b job of an epoch (and likewise for r, m and n)::
+(using ``--id arm=b`` is especially important when the b job uses the r kernel).
+For example, for the b job of an epoch (and likewise for r, m and n)::
 
     ARGS="$REPO $OUT-psfMatch/$E/b $CALIBS --instrument PFS --id arm=b --begin-date <BEGIN> --end-date <END>"
     certifyDetectorMaps.py $ARGS
@@ -191,7 +159,7 @@ Check the calibration lookup
 ----------------------------
 
 A camera without a calibration in ``$CALIBS`` for an exposure
-quietly falls back to the production calibration in ``PFS/defaults``.
+quietly falls back to an alternative calibration in the collection chain.
 Before reducing, check what every exposure will get, with ``checkCalibLookup.py`` (in ``drp_stella``)::
 
     checkCalibLookup.py $REPO -i $CALIBS,PFS/defaults -d "visit IN (...)" \
@@ -221,8 +189,8 @@ Where an epoch has quartz exposures,
 measure fresh fiberNorms with the usual fiberNorms production,
 with ``$CALIBS`` first in the inputs,
 and certify them in ``$CALIBS`` for the epoch.
-Where it hasn't, reduce without fiberNorms (``-c reduceExposure:doApplyFiberNorms=False``).
-The Run 26 demonstration, reduced without fiberNorms, suggests that this is acceptable,
+Where it hasn't, the best that can be done is to use the pre-existing fiberNorms;
+the Run 26 demonstration, reduced without fiberNorms, suggests that this is acceptable,
 but fresh fiberNorms are better where they can be made.
 
 Reduce as usual, with the propagated calibrations first in the inputs::
@@ -235,4 +203,3 @@ Reduce as usual, with the propagated calibrations first in the inputs::
 Every exposure needs a certified imagePsf
 (the propagated imagePsf, for the exposures covered here);
 see the warning in :doc:`introduction`.
-The trace correction adds about 8 s per camera-visit.
