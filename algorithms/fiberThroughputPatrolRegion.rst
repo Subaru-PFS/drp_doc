@@ -143,6 +143,23 @@ The m arm uses the r arm's :math:`\alpha` (``thetaPhiCorrection.armAlias``);
 an arm with no :math:`\alpha` at all is not corrected (with a warning).
 Only r has a fine layer so far (:ref:`thetaphi-fine`).
 
+A spectrum of the sky (any exposure that isn't of a lamp) is also multiplied by
+
+.. math::
+
+   \mathrm{corrSky} = 1 + \gamma_x x + \gamma_y y,
+
+where :math:`x, y` is the fiber's position on the PFI (mm, from the ``pfsConfig``'s ``pfiCenter``)
+and :math:`(\gamma_x, \gamma_y)` is a plane per arm, stored with :math:`\alpha` in the smooth model.
+The ``fiberNorms`` come from the dome quartz, which lights the PFI differently from the sky;
+:math:`\gamma` is what the screen correction used in making the ``fiberNorms`` leaves of that difference.
+It applies whatever the cobras' state, and has no constant term (an overall level is the flux calibration's).
+A model without :math:`\gamma` (or an arm without it) has :math:`\gamma = 0`,
+and ``thetaPhiCorrection.doSkyPlane=False`` turns it off.
+Because :math:`\gamma` depends on the screen correction,
+the ``fiberNorms`` used with a model must be made with the screen correction it was measured with
+(recorded in the model's ``ALPHA`` table, ``SAMPLE``).
+
 :math:`\delta_\mathrm{run}` comes from the ``thetaPhiHome_calib`` certified for the exposure's date:
 each run's :math:`\delta` is certified from the run's first night until the next run's,
 so a run without scans uses the previous run's.
@@ -371,7 +388,8 @@ so a reduction that applies them must turn those off itself:
        -c reduceExposure:pfiCorrection.doEdge=False \
        -c reduceExposure:pfiCorrection.doFibers=False
 
-The fine layer can be turned off with ``reduceExposure:thetaPhiCorrection.doFine=False``.
+The fine layer can be turned off with ``reduceExposure:thetaPhiCorrection.doFine=False``,
+and the sky's plane with ``reduceExposure:thetaPhiCorrection.doSkyPlane=False``.
 
 Reading them
 ^^^^^^^^^^^^
@@ -387,6 +405,7 @@ Reading them
    pfsConfig = butler.get("pfsConfig", visit=148258)
    s = model.evaluate(pfsConfig.fiberId, pfsConfig.cobraTheta, pfsConfig.cobraPhi)
    f = fine.evaluate(pfsConfig.fiberId, pfsConfig.cobraTheta, pfsConfig.cobraPhi)
+   sky = model.getSkyPlane(pfsConfig.pfiCenter[:, 0], pfsConfig.pfiCenter[:, 1], "r")   # corrSky
 
 What was applied to a ``pfsArm`` is in its ``NOTES`` (``pfiCorrection``; see above).
 
@@ -396,7 +415,8 @@ Changing them
 To test a new model on reduced data, remove what was applied and apply the new one:
 divide each fiber's norm by :math:`1 + \mathrm{pfiCorrection}`,
 then multiply it by the new factors
-(``PfsThetaPhiModel.getCorrection``, given the run's ``PfsThetaPhiHome``, and ``PfsThetaPhiFine.getCorrection``).
+(``PfsThetaPhiModel.getCorrection``, given the run's ``PfsThetaPhiHome``, ``PfsThetaPhiFine.getCorrection``,
+and, for the sky, ``PfsThetaPhiModel.getSkyPlane``).
 A new smooth model needs a new :math:`\delta` for each run, measured against it.
 ``skyNorms`` need no such step: they are always relative to the ``fiberNorms`` alone.
 
@@ -425,9 +445,20 @@ models and errors are fractions.
       ``home`` supplies :math:`\delta` for the exposure's run (and must belong to this model);
       ``isCobraHome`` is decided by the caller from ``cobraCommand``.
 
+   .. py:method:: getSkyPlane(x, y, arm: str) -> numpy.ndarray
+
+      The factor :math:`\mathrm{corrSky} = 1 + \gamma_x x + \gamma_y y` for spectra of the sky,
+      at PFI positions :math:`x, y` (mm); 1 if the arm has no :math:`\gamma`, NaN where the position is unknown.
+
    .. py:method:: isGood(fiberId, badFlags=None) -> numpy.ndarray
 
       Whether each fiber has a usable model (not ``NO_MODEL`` or ``FIT_FAILED``).
+
+   .. py:attribute:: gamma
+      :type: dict[str, tuple[float, float]]
+
+      The sky's plane :math:`(\gamma_x, \gamma_y)` for each arm that has one, a fraction per mm
+      (``GAMMA_X``, ``GAMMA_Y``).
 
    .. py:attribute:: modelId
       :type: str
