@@ -147,15 +147,21 @@ A spectrum of the sky (any exposure that isn't of a lamp) is also multiplied by
 
 .. math::
 
-   \mathrm{corrSky} = 1 + \gamma_x x + \gamma_y y,
+   \mathrm{corrSky} = 1 + \sum_k \gamma_k T_{i_k}(x/R)\,T_{j_k}(y/R),
 
-where :math:`x, y` is the fiber's position on the PFI (mm, from the ``pfsConfig``'s ``pfiCenter``)
-and :math:`(\gamma_x, \gamma_y)` is a plane per arm, stored with :math:`\alpha` in the smooth model.
+where :math:`x, y` is the fiber's position on the PFI (mm, from the ``pfsConfig``'s ``pfiCenter``),
+:math:`T_n` are the Chebyshev polynomials, :math:`R` is a scale radius (250 mm by default),
+and the coefficients :math:`\gamma_k` (per arm, stored with :math:`\alpha` in the smooth model)
+run over total order :math:`i + j` from 1 to the model's ``gammaOrder``.
+It is fixed on the PFI.
+So far only planes are fitted (``gammaOrder`` 1:
+:math:`\mathrm{corrSky} = 1 + \gamma_0 x/R + \gamma_1 y/R`);
+the file format allows higher orders.
 The ``fiberNorms`` come from the dome quartz, which lights the PFI differently from the sky;
 :math:`\gamma` is what the screen correction used in making the ``fiberNorms`` leaves of that difference.
 It applies whatever the cobras' state, and has no constant term (an overall level is the flux calibration's).
 A model without :math:`\gamma` (or an arm without it) has :math:`\gamma = 0`,
-and ``thetaPhiCorrection.doSkyPlane=False`` turns it off.
+and ``thetaPhiCorrection.doSkyCorrection=False`` turns it off.
 Because :math:`\gamma` depends on the screen correction,
 the ``fiberNorms`` used with a model must be made with the screen correction it was measured with
 (recorded in the model's ``ALPHA`` table, ``SAMPLE``).
@@ -389,7 +395,7 @@ so a reduction that applies them must turn those off itself:
        -c reduceExposure:pfiCorrection.doFibers=False
 
 The fine layer can be turned off with ``reduceExposure:thetaPhiCorrection.doFine=False``,
-and the sky's plane with ``reduceExposure:thetaPhiCorrection.doSkyPlane=False``.
+and the sky's correction with ``reduceExposure:thetaPhiCorrection.doSkyCorrection=False``.
 
 Reading them
 ^^^^^^^^^^^^
@@ -405,7 +411,7 @@ Reading them
    pfsConfig = butler.get("pfsConfig", visit=148258)
    s = model.evaluate(pfsConfig.fiberId, pfsConfig.cobraTheta, pfsConfig.cobraPhi)
    f = fine.evaluate(pfsConfig.fiberId, pfsConfig.cobraTheta, pfsConfig.cobraPhi)
-   sky = model.getSkyPlane(pfsConfig.pfiCenter[:, 0], pfsConfig.pfiCenter[:, 1], "r")   # corrSky
+   sky = model.getSkyCorrection(pfsConfig.pfiCenter[:, 0], pfsConfig.pfiCenter[:, 1], "r")   # corrSky
 
 What was applied to a ``pfsArm`` is in its ``NOTES`` (``pfiCorrection``; see above).
 
@@ -416,7 +422,7 @@ To test a new model on reduced data, remove what was applied and apply the new o
 divide each fiber's norm by :math:`1 + \mathrm{pfiCorrection}`,
 then multiply it by the new factors
 (``PfsThetaPhiModel.getCorrection``, given the run's ``PfsThetaPhiHome``, ``PfsThetaPhiFine.getCorrection``,
-and, for the sky, ``PfsThetaPhiModel.getSkyPlane``).
+and, for the sky, ``PfsThetaPhiModel.getSkyCorrection``).
 A new smooth model needs a new :math:`\delta` for each run, measured against it.
 ``skyNorms`` need no such step: they are always relative to the ``fiberNorms`` alone.
 
@@ -445,20 +451,30 @@ models and errors are fractions.
       ``home`` supplies :math:`\delta` for the exposure's run (and must belong to this model);
       ``isCobraHome`` is decided by the caller from ``cobraCommand``.
 
-   .. py:method:: getSkyPlane(x, y, arm: str) -> numpy.ndarray
+   .. py:method:: getSkyCorrection(x, y, arm: str) -> numpy.ndarray
 
-      The factor :math:`\mathrm{corrSky} = 1 + \gamma_x x + \gamma_y y` for spectra of the sky,
-      at PFI positions :math:`x, y` (mm); 1 if the arm has no :math:`\gamma`, NaN where the position is unknown.
+      The factor :math:`\mathrm{corrSky}` for spectra of the sky, at PFI positions :math:`x, y` (mm);
+      1 if the arm has no :math:`\gamma`, NaN where the position is unknown.
 
    .. py:method:: isGood(fiberId, badFlags=None) -> numpy.ndarray
 
       Whether each fiber has a usable model (not ``NO_MODEL`` or ``FIT_FAILED``).
 
    .. py:attribute:: gamma
-      :type: dict[str, tuple[float, float]]
+      :type: dict[str, numpy.ndarray]
 
-      The sky's plane :math:`(\gamma_x, \gamma_y)` for each arm that has one, a fraction per mm
-      (``GAMMA_X``, ``GAMMA_Y``).
+      The coefficients :math:`\gamma_k` of the sky's Chebyshev polynomial for each arm that has one
+      (``GAMMA``), in the order of ``pfs.datamodel.pfsThetaPhiModel.getGammaTerms(gammaOrder)``.
+
+   .. py:attribute:: gammaOrder
+      :type: int
+
+      The polynomial's highest total order (1: a plane; ``GAMMAORD``).
+
+   .. py:attribute:: gammaRadius
+      :type: float
+
+      The scale :math:`R` of its positions, mm (``GAMMARAD``).
 
    .. py:attribute:: modelId
       :type: str
