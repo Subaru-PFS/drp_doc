@@ -96,7 +96,7 @@ Products
    * - ``thetaPhiFineQa``
      - QA [#qa]_
      - :py:class:`~pfs.datamodel.ThetaPhiFineQa`
-     - The training data of a fine layer, and its leave-one-night-out predictions.
+     - The training data of a fine layer, and its leave-one-night-out predictions (:ref:`thetaphi-fineqa`).
    * - ``skyNorms``
      - Current
      - ``ConstantPerFiber``
@@ -345,6 +345,56 @@ and a low correlation is flagged (``STALE``) as a possible break.
 Its error at any position is estimated from the distance to the nearest training point
 (``PfsThetaPhiFine.getError``).
 
+.. _thetaphi-fineqa:
+
+The QA product
+^^^^^^^^^^^^^^
+
+Each fine layer is written with a ``thetaPhiFineQa`` table (:py:class:`~pfs.datamodel.ThetaPhiFineQa`),
+for the same arm and calibration date.
+Nothing in the pipeline reads it.
+It holds everything needed to refit the layer and to redo its validation:
+one row for each fiber in each sky visit, whether or not it trained the layer (``used``).
+The r table of 2026-12-15 has 1 511 790 rows, 1 231 785 of them used
+(2024 fibers, 843 visits on 40 nights from 2026-05-05 to 2026-11-16; Runs 28, 30 and 31), and is 56 MB.
+
+``y``
+   The fiber's residual in that visit (a fraction): its skyNorm (sky lines) divided by the smooth model,
+   less a robust order-4 polynomial in :math:`(x, y)` and an offset for each spectrograph, fitted to the visit,
+   less the fiber's median over its run (which removes :math:`\delta` and anything else constant within a run).
+   The polynomial and the median are fitted without points within 2 mm of a black spot.
+   The rms of the used points is 0.39%.
+``sigma``
+   The noise term of the layer's Gaussian process, :math:`\sqrt{N\,\mathrm{var}(y)}`, the same for every point
+   (0.21% in r: ``N_NOISE`` = 0.29 and ``VAR_E`` = 0.150 %² in the layer's header).
+   The layer also has a term shared by a fiber's visits on the same night (``D_DRIFT``, 0.14 of ``VAR_E``).
+``looPred``
+   The layer's prediction for the point from all the fiber's points on other nights, with the same kernel and terms;
+   NaN for points that aren't used.
+   A fiber's ``VAR_REMOVED`` in the layer is :math:`1 - \langle(y - \mathrm{looPred})^2\rangle / \langle y^2\rangle`
+   over its points.
+``night``, ``visit``, ``theta``, ``phi``
+   The visit's night (ISO date of the evening), its number, and the cobra's angles (degrees).
+``used``
+   Whether the point trained the layer.
+   Points within 2 mm of a black spot aren't used, nor are those above +4 robust σ;
+   none are dropped below, since the dust's dips are one-sided.
+   In the 2026-12-15 r table, 276 751 points are below the clip and so dropped for a black spot,
+   and 3 254 are above it.
+``source``
+   For now always ``sky``: quartz points aren't used.
+
+To look at one fiber's residuals and the layer's predictions::
+
+   from pfs.datamodel import ThetaPhiFineQa
+
+   qa = ThetaPhiFineQa.readFits("thetaPhiFineQa-2026-12-15-r.fits")
+   ii = (qa.fiberId == 1234) & qa.used
+   theta, phi, y, looPred = qa.theta[ii], qa.phi[ii], qa.y[ii], qa.looPred[ii]
+
+The weights in ``thetaPhiFine`` are :math:`(K + N)^{-1} y` for the used points,
+with :math:`K` from the layer's kernel and the drift term between points on the same night.
+
 
 .. _thetaphi-running:
 
@@ -521,8 +571,18 @@ models and errors are fractions.
 
 .. py:class:: pfs.datamodel.ThetaPhiFineQa
 
-   A table of the layer's training points (``fiberId``, ``visit``, ``night``, ``source``, ``theta``, ``phi``,
-   ``y``, ``sigma``, ``used``, ``looPred``).
+   A fine layer's training points and its leave-one-night-out predictions, one row per point
+   (``fiberId``, ``visit``, ``night``, ``source``, ``theta``, ``phi``, ``y``, ``sigma``, ``used``, ``looPred``;
+   see :ref:`thetaphi-fineqa`). Each column is an array attribute of the same name.
+
+   .. py:method:: readFits(filename: str) -> ThetaPhiFineQa
+      :classmethod:
+
+      Read the table from a ``thetaPhiFineQa`` file.
+
+   .. py:method:: writeFits(filename: str) -> None
+
+      Write the table.
 
 
 Known limitations
